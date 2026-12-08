@@ -1,0 +1,48 @@
+# Example configuration
+backends:
+  # The keys in this map will be used in URLs throughout the app.
+  my-cluster:
+    # A descriptive name of the cluster
+    name: My Elastic Cluster
+
+    # A list of nodes to connect to
+    nodes: ['http://127.0.0.1:9200']
+
+    # An index pattern matching your app configuration,
+    # must contain the '{entryType}' placeholder and may
+    # contain wildcards ('*')
+    indexPattern: 'my-app.development.week-*.{entryType}'
+
+    # Your app's custom context mapping. This should be
+    # the same as what you define in your app.
+    context:
+      my-property:
+        type: keyword
+        ui:
+          label: My Property
+
+    # Custom entry types for your application's domain events.
+    entryTypes:
+      # For example, if you want your app to log each authentication
+      # attempt as a custom log entry type, it could look like this:
+      auth:
+        label: Authentication
+        # Mapping configuration for your custom entry type.
+        mappings:
+          userId:
+            type: keyword
+            ui:
+              label: User ID
+          source:
+            type: keyword
+            ui:
+              label: 'Source'
+              enum: { token: 'API Token', session: Session, login: Login }
+          success:
+            type: boolean
+            ui:
+              label: Success
+        # Rendering configuration for custom entry types is documented separately.
+        render:
+          - type: text
+            content: 'Authentication attempt for user {userId} via {source} {success|if("was successful", "failed")}'

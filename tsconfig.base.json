@@ -6,6 +6,6 @@
     "lib": ["ES2024"],
     "skipLibCheck": true,
     "types": ["node"],
-    "noEmit": true
+    "composite": true
   }
 }

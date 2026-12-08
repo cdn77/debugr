@@ -1,238 +1,146 @@
-Detailed Bug Reporter
-=====================
+# Debugr
 
-The Detailed Bug Reporter, a.k.a. Debugr, is a tool you can use to improve logging in your Node.js applications.
+[![CI][ci-badge]][ci-workflow]
 
-The core concept of this tool is that many common backend applications can be logically divided into
-a number of tasks or pipelines - e.g. handling a single HTTP request, processing a batch of data
-in a cron job etc. In an asynchronous environment, simply writing debug data to a log file from
-parallel tasks quickly results in a headache. Apply a little Debugr magic though, and the next bug
-that causes your app to crash will be found in minutes, if not seconds!
+Debugr is an advanced, plugin-driven application logger for Node.js.
 
-Debugr comes with several integrations out of the box, both for collecting log data and for persisting logs
-into storage. It's trivial to add your own integrations though, if you need something custom!
+Instead of reducing every log message to a single line of text, Debugr works with **structured log
+entries** — typed records carrying structured data: a plain message with an error and extra data, an
+HTTP request or response, a GraphQL operation, a SQL query, or your own domain-specific entry types.
+Plugins then collect, format and deliver those entries:
 
-Heavily inspired by [Tracy], although Debugr comes with its own unique perks.
-Written in TypeScript, so type declarations are included out of the box.
+- **Collectors** hook into the frameworks you already use (Express, Insaner, Apollo Server,
+  MikroORM, ...) and turn their events into structured entries.
+- **Formatters** render structured entries for a specific output, e.g. pretty console text or
+  Elasticsearch documents.
+- **Handlers** deliver entries to their destination — the console, Elasticsearch or Slack.
 
-## Installation
+Another core concept is the **task**: a logical unit of work, typically a single HTTP request or a
+single cron job. Tasks are tracked transparently via `AsyncLocalStorage`, so every entry logged
+within a task is automatically attributed to it (including nested subtasks). Handlers can take
+advantage of this — for example the console handler can buffer all entries of a task and only print
+them once the task produces an entry at or above a configured level, or the Elasticsearch handler
+can attach per-task context data to every entry it indexes.
 
-Debugr consists of a core package and a number of plugins. `npm install` what you need according
-to your use-case:
+## Packages
 
-### Core:
+| Package                                    | Role         | Description                                                                                  |
+| ------------------------------------------ | ------------ | -------------------------------------------------------------------------------------------- |
+| [`@debugr/core`][core]                     | core         | The `Logger` class, log levels, structured entry types, task tracking and the plugin system. |
+| [`@debugr/apollo`][apollo]                 | collector    | Logs GraphQL requests and errors from [Apollo Server][apollo-server].                        |
+| [`@debugr/express`][express]               | collector    | Logs HTTP requests, responses and uncaught errors from [Express][expressjs] 5.               |
+| [`@debugr/insaner`][insaner]               | collector    | Logs HTTP requests, responses and errors from an [Insaner][insaner-npm] server.              |
+| [`@debugr/mikroorm`][mikroorm]             | collector    | Logs queries and messages from [MikroORM][mikro-orm].                                        |
+| [`@debugr/console`][console]               | handler      | Pretty (or JSON) console output, with optional per-task buffering.                           |
+| [`@debugr/elastic`][elastic]               | handler      | Indexes entries into [Elasticsearch][elasticsearch], one index per entry type.               |
+| [`@debugr/slack`][slack]                   | handler      | Posts entries above a threshold to a Slack webhook.                                          |
+| [`@debugr/graphql-common`][graphql-common] | shared types | Definition of the `graphql.request` entry type and GraphQL utilities.                        |
+| [`@debugr/http-common`][http-common]       | shared types | Definitions of the `http.request` / `http.response` entry types and HTTP utilities.          |
+| [`@debugr/sql-common`][sql-common]         | shared types | Definition of the `sql.query` entry type.                                                    |
+| [`@debugr/elastic-common`][elastic-common] | shared types | Typed Elasticsearch mapping definitions shared by `@debugr/elastic` and the UI.              |
+| [`@debugr/ui`][ui]                         | application  | Web UI for browsing logs stored in Elasticsearch.                                            |
 
-- [`@debugr/core`] - Boring, but necessary
+## Quick start
 
-### Log Handlers:
-
-Log Handlers are responsible for deciding what to do with log entries. The `Logger` class
-in Debugr doesn't write the log entries anywhere by itself - it delegates this work to configured
-Log Handlers.
-
-- [`@debugr/console`] - Outputs formatted entries to console
-- [`@debugr/elastic`] - Sends structured entries to an Elastic index
-- [`@debugr/html`] - Creates Tracy-style HTML dump files
-- [`@debugr/slack`] - Sends messages to a Slack channel
-
-### Plugins:
-
-There are several plugins which bridge Debugr with various popular frameworks and libraries.
-Their main responsibility is collecting loggable data from the framework and converting it to
-a format which Debugr can process downstream.
-
-- [`@debugr/apollo`] - Apollo GraphQL server plugin
-- [`@debugr/express`] - Express HTTP server plugin
-- [`@debugr/insaner`] - Insaner HTTP server plugin
-- [`@debugr/mikroorm`] - MikroORM plugin
-
-## Usage introduction
-
-This is an example of the raw core usage, just to show you the basics; with plugins a lot of the
-stuff will be done automatically for you.
-
-```typescript
-import { Logger, LogLevel } from '@debugr/core';
-import { ConsoleHandler } from '@debugr/console';
-import { HtmlHandler } from '@debugr/html';
-
-const globalContext = {
-  applicationName: 'example',
-};
-
-const logger = new Logger({
-  globalContext,
-  plugins: [
-    new ConsoleHandler({
-      threshold: LogLevel.INFO,
-    }),
-    new HtmlHandler({
-      threshold: LogLevel.ERROR,
-      outputDir: __dirname + '/log',
-    }),
-  ],
-});
-
-// Wrap anything you consider a "task" in a callback and pass that callback
-// to `logger.runTask()` like this:
-logger.runTask(async () => {
-  // execute your task here
-
-  // At any point inside the task you can write into the logger:
-  logger.debug('A debug message');
-  logger.info(['An info message with %d %s %s', 3, 'printf-style', 'params']);
-  logger.warning({ custom: 'data', is: 'supported also' });
-  logger.error(new Error("Which shan't disappear without a trace!"));
-  logger.log(LogLevel.INFO, 'Just so you know');
-});
+```bash
+npm install @debugr/core @debugr/console
 ```
 
-This will produce log to console and a dump file in the log directory that will look something like this:
+```ts
+import { console } from '@debugr/console';
+import { debugr, LogLevel } from '@debugr/core';
 
-![an example dump file]
+const logger = debugr(console.handler({ threshold: LogLevel.INFO }));
 
-### Wait, what the runTask..?
+logger.info('Hello, world!');
+```
 
-Debugr internally uses the `AsyncLocalStorage` class from the [Async Hooks] NodeJS module
-which allows it to keep track of asynchronous execution without the need to explicitly
-pass around a logger object. So you can just inject the `Logger` instance anywhere you need,
-and it will _magically_ know which task each log entry belongs to. Tasks can of course also
-be nested, which may help when debugging - you can filter the logs by task to only see
-entries relevant to the issue you're hunting for.
+A more complete setup, collecting HTTP requests with Express and delivering them to both the console
+and Elasticsearch:
 
-### But how about logging outside a task?
+```ts
+import { console } from '@debugr/console';
+import { debugr, LogLevel } from '@debugr/core';
+import { elastic } from '@debugr/elastic';
+import { expressCollector } from '@debugr/express';
+import express from 'express';
 
-Outside a task Debugr will still send logs to log handlers, and it's up to them to decide
-what to do. The Console, Elastic and Slack handlers will log those entries as usual;
-the HTML handler will ignore them. This means that you can use Debugr everywhere in your
-app and only worry about encapsulating tasks with callbacks in a couple of places.
+const logger = debugr(
+  expressCollector(),
+  console.handler({ taskThreshold: LogLevel.WARNING }),
+  elastic.handler({
+    node: 'http://localhost:9200',
+    index: 'my-app.{entryType}',
+  }),
+);
 
-### HTML Log Handler behaviour inside tasks
+const collector = logger.getPlugin('express');
+const app = express();
 
-The HTML handler is special in that it doesn't log immediately, but instead keeps all
-entries in an internal queue. When a task ends, the HTML handler will check if the task's queue
-contains at least one entry which matches or exceeds the configured threshold. If no such entry
-is found, the entire queue is silently discarded; if at least one matching entry exists,
-the whole queue is formatted into a timestamped HTML dump file in the configured log directory.
-The filename also contains a hash derived from the first entry which matched the configured threshold;
-this hash can often be used to find identical or similar errors.
+app.use(collector.createRequestHandler());
 
-### Logging mutable data
+app.get('/', (req, res) => {
+  logger.info('Handling request');
+  res.send('Hello!');
+});
 
-Debugr can handle structured data in addition to plain string messages, but care needs to be taken
-when logging such structured data, because some handlers will not process the data immediately;
-if the application keeps a reference to the logged data and then mutates it in any way, there's
-a chance that what ends up being logged is the mutated data, as opposed to the data as it was
-at the time it was passed to the logger. There are three ways you can deal with this problem:
+app.use(collector.createErrorHandler());
 
-- Never mutate logged data. That's often easy to do, just don't keep references to data you log,
-  so you're not tempted. This is the way.
-- Selectively clone mutable data when you're logging it. If there's only a couple of places in your
-  application where you need to log mutable data which you expect to be mutated down the road,
-  you can clone the data before sending it to Debugr. You can use the `snapshot` helper exported
-  from `@debugr/core` for this purpose; it has two methods, `snapshot.json()` and `snapshot.v8()`,
-  which differ in the method they use for cloning data. The former uses `JSON.parse(JSON.stringify(data))`,
-  which is usually fast enough and should be relatively safe in terms of cloning objects which
-  might have methods or hidden references to vast structures (like some ORM entities do);
-  the latter uses the V8 `deserialize(serialize(data))` functions, which may be even faster and
-  supports circular references as well as some objects which JSON doesn't (like `Date`), but in
-  some rare cases might result in cloning a much larger object than you intended due to the
-  aforementioned hidden references.
-- Or you can apply a system-wide _cloning strategy_ by setting the `cloningStrategy` option when
-  creating a `Logger` instance. This will apply the `snapshot.json()` or `snapshot.v8()` function
-  under the hood to _all_ data that you log using the `logger.log()` method or one of its aliases,
-  _except_ for data which you cloned manually using either of the helper functions prior to passing
-  the data to the logger. This way the data will only be cloned once - either explicitly by your code,
-  or implicitly by the logger. This is intended as a stopgap solution for situations when you have
-  a large codebase and you wish to transition to selective cloning gradually - once you cover all
-  the places where you _need_ to clone the data, you can just turn off the global cloning strategy.
-  Cloning all data passed to Debugr by default incurs a potentially heavy performance penalty,
-  which is why we don't do this by default and don't recommend it if you can avoid it.
+app.listen(3000);
+```
 
-**N.B.** Just to be clear, when we say _data_ in this context, we're talking about the `data` argument
-of the `logger.log()` method and its aliases (see below). Printf-style messages using `[format, ...args]`
-are formatted immediately, so they don't suffer from this issue, and `Error` objects don't often get
-mutated, so there's probably no point cloning them either.
+Every request is handled inside a task: the console handler buffers the task's entries and prints
+them as a single tree if anything at or above `WARNING` happens, while the Elastic handler indexes
+every entry with the task ID attached. See the individual package READMEs for details.
 
-### Context
+## Requirements
 
-There are two types of _context objects_ in Debugr: the global context object you pass as the first
-argument to `new Logger()`, and the task-specific context which gets created automatically when each task
-is started. The context objects are available to log handlers as part of each log entry; the log handlers
-can choose to use the data in those objects any way they want. Currently, the only handler which makes use
-of the context data is the Elastic handler, which includes both context objects in each entry it sends to Elastic.
-The intended use for this is to e.g. include the worker process ID, hostname and similar metadata valid for
-the entire lifetime of the process in the global context and basic request metadata / cron job name etc. in
-the task context, so that you have.. well.. _context_ when looking at log entries in Elastic.
+- Node.js >= 24 (enforced via `engines` / `engineStrict`)
+- All published packages ship dual ESM/CJS builds with TypeScript type definitions.
 
-### `Logger` API
+## Development
 
-The `Logger` instance has the following methods:
+The repository is a [pnpm][pnpm] workspace:
 
-- `log(level: number, data: Record<string, any> | Error): void`  
-  `log(level: number, message: string | [string, ...any], data?: Record<string, any>): void`  
-  `log(level: number, message: string | [string, ...any], error: Error, additionalData?: Record<string, any>): void`
+```bash
+git clone https://github.com/cdn77/debugr.git
+cd debugr
+pnpm install
 
-  This method pushes an arbitrary entry onto the logger's queue. There are six default
-  log levels: `LogLevel.TRACE`, `LogLevel.DEBUG`, `LogLevel.INFO`, `LogLevel.WARNING`, `LogLevel.ERROR`
-  and `LogLevel.FATAL`. Later you'll learn how you can use your own arbitrary log levels.
+pnpm -r build    # build all packages
+pnpm -r lint     # lint all packages
+```
 
-  The `message` can either be just a string, or a `[string, ...any]` tuple; the latter is processed
-  as a `printf`-style format string using the rest of the tuple as parameters. Internally this is
-  facilitated by [`printj`], so take a look at their documentation to see what's possible.
+Layout:
 
-  The `data` argument can contain any arbitrary data you wish to include in your dump.
+- [`core/`][core] — `@debugr/core`
+- [`plugins/`][plugins-dir] — collector, handler and shared-type packages
+- [`ui/`][ui] — the log viewer application
 
-- `trace(data: Record<string, any> | Error): void`  
-  `trace(message: string | [string, ...any], data?: Record<string, any> | Error): void`  
-  `trace(message: string | [string, ...any], error: Error, additionalData?: Record<string, any>): void`
+## License
 
-  Shortcut for `logger.log(Logger.TRACE, ...)`.
+[MIT][license]
 
-- `debug(data: Record<string, any> | Error): void`  
-  `debug(message: string | [string, ...any], data?: Record<string, any> | Error): void`  
-  `debug(message: string | [string, ...any], error: Error, additionalData?: Record<string, any>): void`
-
-  Shortcut for `logger.log(Logger.DEBUG, ...)`.
-
-- `info(data: Record<string, any> | Error): void`  
-  `info(message: string | [string, ...any], data?: Record<string, any> | Error): void`  
-  `info(message: string | [string, ...any], error: Error, additionalData?: Record<string, any>): void`
-
-  Shortcut for `logger.log(Logger.INFO, ...)`.
-
-- `warning(data: Record<string, any> | Error): void`  
-  `warning(message: string | [string, ...any], data?: Record<string, any> | Error): void`  
-  `warning(message: string | [string, ...any], error: Error, additionalData?: Record<string, any>): void`
-
-  Shortcut for `logger.log(Logger.WARNING, ...)`.
-
-- `error(data: Record<string, any> | Error): void`  
-  `error(message: string | [string, ...any], data?: Record<string, any> | Error): void`  
-  `error(message: string | [string, ...any], error: Error, additionalData?: Record<string, any>): void`
-
-  Shortcut for `logger.log(Logger.ERROR, ...)`.
-
-- `fatal(data: Record<string, any> | Error): void`  
-  `fatal(message: string | [string, ...any], data?: Record<string, any> | Error): void`  
-  `fatal(message: string | [string, ...any], error: Error, additionalData?: Record<string, any>): void`
-
-  Shortcut for `logger.log(Logger.FATAL, ...)`.
-
-- `setContextProperty<T extends keyof TTaskContext>(key: T, value: NonNullable<TTaskContext>[T]): Logger<TTaskContext, TGlobalContext>`
-
-  Sets a property on the current task context, if one exists.
-
-[Tracy]: https://tracy.nette.org
-[`@debugr/core`]: ./packages/core
-[`@debugr/console`]: ./packages/console
-[`@debugr/elastic`]: ./packages/elastic
-[`@debugr/html`]: ./packages/html
-[`@debugr/slack`]: ./packages/slack
-[`@debugr/apollo`]: ./packages/apollo
-[`@debugr/express`]: ./packages/express
-[`@debugr/insaner`]: ./packages/insaner
-[`@debugr/mikroorm`]: ./packages/mikroorm
-[an example dump file]: ./example.png
-[Async Hooks]: https://nodejs.org/api/async_hooks.html
-[`printj`]: https://www.npmjs.com/package/printj
+[ci-badge]: https://github.com/cdn77/debugr/actions/workflows/ci.yml/badge.svg
+[ci-workflow]: https://github.com/cdn77/debugr/actions/workflows/ci.yml
+[core]: https://github.com/cdn77/debugr/tree/main/core
+[apollo]: https://github.com/cdn77/debugr/tree/main/plugins/apollo
+[apollo-server]: https://www.apollographql.com/docs/apollo-server/
+[express]: https://github.com/cdn77/debugr/tree/main/plugins/express
+[expressjs]: https://expressjs.com/
+[insaner]: https://github.com/cdn77/debugr/tree/main/plugins/insaner
+[insaner-npm]: https://www.npmjs.com/package/insaner
+[mikroorm]: https://github.com/cdn77/debugr/tree/main/plugins/mikroorm
+[mikro-orm]: https://mikro-orm.io/
+[console]: https://github.com/cdn77/debugr/tree/main/plugins/console
+[elastic]: https://github.com/cdn77/debugr/tree/main/plugins/elastic
+[elasticsearch]: https://www.elastic.co/elasticsearch
+[slack]: https://github.com/cdn77/debugr/tree/main/plugins/slack
+[graphql-common]: https://github.com/cdn77/debugr/tree/main/plugins/graphql-common
+[http-common]: https://github.com/cdn77/debugr/tree/main/plugins/http-common
+[sql-common]: https://github.com/cdn77/debugr/tree/main/plugins/sql-common
+[elastic-common]: https://github.com/cdn77/debugr/tree/main/plugins/elastic-common
+[ui]: https://github.com/cdn77/debugr/tree/main/ui
+[pnpm]: https://pnpm.io/
+[plugins-dir]: https://github.com/cdn77/debugr/tree/main/plugins
+[license]: https://github.com/cdn77/debugr/blob/main/LICENSE.md

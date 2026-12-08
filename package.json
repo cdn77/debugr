@@ -1,16 +1,29 @@
 {
   "private": true,
   "scripts": {
-    ":skip:oxlint": "oxlint --ignore-pattern='packages/**'",
-    ":skip:oxlint:fix": "oxlint --fix --ignore-pattern='packages/**'",
-    "oxfmt": "oxfmt --check '!packages/' .",
-    "oxfmt:fix": "oxfmt --write '!packages/' .",
+    ":skip:oxlint": "oxlint --ignore-pattern='{core,plugins,ui}/**'",
+    ":skip:oxlint:fix": "oxlint --fix --ignore-pattern='{core,plugins,ui}/**'",
+    "oxfmt": "oxfmt --check '!{core,plugins,ui}/' .",
+    "oxfmt:fix": "oxfmt --write '!{core,plugins,ui}/' .",
     "lint": "pnpm run '/^(oxlint|oxfmt)$/'",
     "format": "pnpm run --sequential '/^(oxlint|oxfmt):fix$/'"
   },
   "devDependencies": {
     "oxfmt": "catalog:",
-    "oxlint": "catalog:"
+    "oxlint": "catalog:",
+    "tsdown": "catalog:"
+  },
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": ">=12",
+      "onFail": "warn"
+    },
+    "runtime": {
+      "name": "node",
+      "version": ">=24",
+      "onFail": "warn"
+    }
   },
   "engines": {
     "node": ">=24"

@@ -1,25 +1,20 @@
 packages:
-  - packages/apollo
-  - packages/console
-  - packages/core
-  - packages/elastic
-  - packages/express
-  - packages/graphql-common
-  - packages/html
-  - packages/http-common
-  - packages/insaner
-  - packages/mikroorm
-  - packages/sentry
-  - packages/slack
-  - packages/sql-common
+  - core
+  - plugins/*
+  - ui
 
 catalog:
-  '@types/node': ^24.13.3
-  oxlint: ^1.78.0
-  oxfmt: ^0.63.0
-  publint: ^0.3.23
-  tsdown: ^0.22.14
+  '@elastic/elasticsearch': ^9.6.0
+  '@opentelemetry/api': '>=1.0.0 <1.10.0'
+  '@types/node': ^24.19.5
+  oxlint: ^1.97.0
+  oxfmt: ^0.82.0
+  publint: ^0.3.25
+  tsdown: ^0.23.10
   typescript: ^7.0.2
+
+overrides:
+  '@opentelemetry/api@1.x': '>=1.0.0 <1.10.0'
 
 injectWorkspacePackages: true
 linkWorkspacePackages: true

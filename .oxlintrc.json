@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["typescript", "unicorn"],
+  "plugins": ["typescript", "unicorn", "import"],
   "categories": {
     "correctness": "off"
   },
@@ -9,11 +9,12 @@
     "browser": true,
     "node": true
   },
-  "ignorePatterns": ["node_modules", "packages/*/dist", "packages/*/node_modules"],
+  "ignorePatterns": ["node_modules", "packages/*/dist", "packages/*/node_modules", "ui"],
   "rules": {
     "constructor-super": "error",
     "for-direction": "error",
     "getter-return": "error",
+    "import/consistent-type-specifier-style": ["error", "prefer-top-level-if-only-type-imports"],
     "no-async-promise-executor": "error",
     "no-case-declarations": "error",
     "no-class-assign": "error",
@@ -76,6 +77,10 @@
     "valid-typeof": "error",
     "no-array-constructor": "error",
     "typescript/ban-ts-comment": "error",
+    "typescript/consistent-type-imports": [
+      "error",
+      { "prefer": "type-imports", "fixStyle": "inline-type-imports" }
+    ],
     "typescript/no-duplicate-enum-values": "error",
     "typescript/no-empty-object-type": "error",
     "typescript/no-extra-non-null-assertion": "error",

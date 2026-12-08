@@ -1,12 +1,14 @@
 {
   "$schema": "./node_modules/oxfmt/configuration_schema.json",
   "printWidth": 100,
+  "proseWrap": "always",
   "singleQuote": true,
   "trailingComma": "all",
   "ignorePatterns": [
     "node_modules",
     "packages/*/dist",
     "packages/*/node_modules",
+    "ui",
     "pnpm-lock.yaml"
   ],
   "sortImports": {

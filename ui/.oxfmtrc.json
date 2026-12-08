@@ -1,0 +1,27 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 100,
+  "proseWrap": "always",
+  "singleQuote": true,
+  "trailingComma": "all",
+  "ignorePatterns": ["node_modules", ".svelte-kit", "build", "pnpm-lock.yaml"],
+  "sortImports": {
+    "ignoreCase": false,
+    "newlinesBetween": false,
+    "customGroups": [{ "groupName": "lib", "elementNamePattern": ["${app,env}/**", "#lib/**"] }],
+    "groups": [
+      "type-builtin",
+      "builtin",
+      ["type-external", "external"],
+      "lib",
+      ["type-parent", "parent"],
+      ["type-sibling", "type-index", "sibling", "index"],
+      "unknown"
+    ]
+  },
+  "sortTailwindcss": {
+    "stylesheet": "src/routes/layout.css",
+    "functions": ["clsx", "cn"]
+  },
+  "svelte": true
+}
