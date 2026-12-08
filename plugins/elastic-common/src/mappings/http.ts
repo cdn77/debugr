@@ -1,0 +1,152 @@
+import { getHttpStatusOptions } from '@debugr/http-common';
+import type { ElasticData, ElasticMapping } from '../types';
+
+export const httpRequestMapping = {
+  method: {
+    type: 'keyword',
+    normalizer: 'lowercase',
+    ui: {
+      label: 'Method',
+      enum: [
+        'GET',
+        'POST',
+        'PUT',
+        'PATCH',
+        'DELETE',
+        'OPTIONS',
+        'HEAD',
+        'QUERY',
+        'CONNECT',
+        'TRACE',
+      ],
+    },
+  },
+  uri: {
+    type: 'keyword',
+    ui: {
+      label: 'URI',
+    },
+  },
+  headers: {
+    type: 'flattened',
+    ui: {
+      label: 'Header',
+      keys: 'lower',
+      enum: [
+        'Accept',
+        'Accept-Charset',
+        'Accept-Encoding',
+        'Accept-Language',
+        'Access-Control-Request-Method',
+        'Access-Control-Request-Headers',
+        'Authorization',
+        'Cache-Control',
+        'Connection',
+        'Content-Encoding',
+        'Content-Length',
+        'Content-Type',
+        'Cookie',
+        'Date',
+        'DNT',
+        'Expect',
+        'Forwarded',
+        'Host',
+        'HTTP2-Settings',
+        'If-Match',
+        'If-Modified-Since',
+        'If-None-Match',
+        'If-Range',
+        'If-Unmodified-Since',
+        'Max-Forwards',
+        'Origin',
+        'Pragma',
+        'Prefer',
+        'Range',
+        'Referer',
+        'Transfer-Encoding',
+        'User-Agent',
+        'Upgrade',
+        'Upgrade-Insecure-Requests',
+        'Via',
+        'X-Forwarded-For',
+        'X-Forwarded-Host',
+        'X-Forwarded-Proto',
+        'X-Http-Method-Override',
+        'X-Real-IP',
+        'X-Requested-With',
+      ],
+    },
+  },
+  ip: {
+    type: 'ip',
+    ui: {
+      label: 'Client IP',
+    },
+  },
+} as const satisfies ElasticMapping;
+
+export type HttpRequestMapping = typeof httpRequestMapping;
+export type HttpRequestData = ElasticData<HttpRequestMapping>;
+
+export const httpResponseMapping = {
+  status: {
+    type: 'short',
+    ui: {
+      label: 'Status',
+      enum: getHttpStatusOptions(),
+    },
+  },
+  headers: {
+    type: 'flattened',
+    ui: {
+      label: 'Header',
+      keys: 'lower',
+      enum: [
+        'Access-Control-Allow-Origin',
+        'Access-Control-Allow-Credentials',
+        'Access-Control-Expose-Headers',
+        'Access-Control-Max-Age',
+        'Access-Control-Allow-Methods',
+        'Access-Control-Allow-Headers',
+        'Accept-Ranges',
+        'Age',
+        'Allow',
+        'Cache-Control',
+        'Connection',
+        'Content-Disposition',
+        'Content-Encoding',
+        'Content-Language',
+        'Content-Length',
+        'Content-Location',
+        'Content-Range',
+        'Content-Type',
+        'Content-Security-Policy',
+        'Date',
+        'ETag',
+        'Expires',
+        'Last-Modified',
+        'Link',
+        'Location',
+        'Permissions-Policy',
+        'Pragma',
+        'Preference-Applied',
+        'Proxy-Authenticate',
+        'Public-Key-Pins',
+        'Refresh',
+        'Retry-After',
+        'Server',
+        'Set-Cookie',
+        'Strict-Transport-Security',
+        'Transfer-Encoding',
+        'Upgrade',
+        'Vary',
+        'Via',
+        'WWW-Authenticate',
+        'X-Frame-Options',
+      ],
+    },
+  },
+} as const satisfies ElasticMapping;
+
+export type HttpResponseMapping = typeof httpResponseMapping;
+export type HttpResponseData = ElasticData<HttpResponseMapping>;

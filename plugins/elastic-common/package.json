@@ -1,0 +1,66 @@
+{
+  "name": "@debugr/elastic-common",
+  "version": "5.0.0-rc.1",
+  "description": "Common interfaces and utility functions for ElasticSearch plugins",
+  "homepage": "https://github.com/cdn77/debugr",
+  "license": "MIT",
+  "author": {
+    "name": "Eliška Daniela Kaderová",
+    "email": "eliska.kaderova@cdn77.com"
+  },
+  "repository": {
+    "url": "git+https://github.com/cdn77/debugr.git",
+    "directory": "plugins/elastic-common"
+  },
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "main": "dist/index.cjs",
+  "module": "dist/index.mjs",
+  "types": "dist/index.d.mts",
+  "exports": {
+    ".": {
+      "types": {
+        "require": "./dist/index.d.cts",
+        "import": "./dist/index.d.mts"
+      },
+      "require": "./dist/index.cjs",
+      "import": "./dist/index.mjs"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "cleanup": "rm -rf dist",
+    "oxlint": "oxlint",
+    "oxlint:fix": "oxlint --fix",
+    "oxfmt": "oxfmt --check",
+    "oxfmt:fix": "oxfmt --write",
+    "lint": "pnpm run '/^(oxlint|oxfmt)$/'",
+    "format": "pnpm run --sequential '/^(oxlint|oxfmt):fix$/'",
+    "build": "tsc --noEmit && tsdown",
+    "publint": "publint"
+  },
+  "dependencies": {
+    "@debugr/http-common": "workspace:^"
+  },
+  "devDependencies": {
+    "@elastic/elasticsearch": "catalog:",
+    "@types/node": "catalog:",
+    "oxfmt": "catalog:",
+    "oxlint": "catalog:",
+    "publint": "catalog:",
+    "tsdown": "catalog:",
+    "typescript": "catalog:"
+  },
+  "peerDependencies": {
+    "@elastic/elasticsearch": "catalog:"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "engineStrict": true
+}

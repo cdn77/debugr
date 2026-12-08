@@ -1,0 +1,9 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["express", "node"],
+    "outDir": "dist"
+  },
+  "include": ["src"],
+  "references": [{ "path": "../../core" }, { "path": "../http-common" }]
+}

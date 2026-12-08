@@ -1,3 +1,0 @@
-# Formatter plugin development
-
-(tbd)

@@ -1,3 +1,7 @@
 {
-  "extends": "./tsconfig.base.json"
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "allowImportingTsExtensions": true
+  },
+  "include": ["tsdown.base.ts", "core/tsdown.config.ts", "plugins/*/tsdown.config.ts"]
 }

@@ -1,0 +1,22 @@
+import { redirect } from '@sveltejs/kit';
+import { getBackendConfigs } from '#lib/server/backend.ts';
+import { resolve } from '$app/paths';
+import type { PageServerLoad } from './$types';
+
+export const load: PageServerLoad = async ({ locals, url }) => {
+  const backend = url.searchParams.get('backend');
+
+  if (backend && locals.session?.backends.has(backend)) {
+    redirect(303, resolve('/(authenticated)/[backend]/(search)', { backend }));
+  }
+
+  const existingSessions = Iterator.from(locals.session?.backends.values() ?? [])
+    .map((backend) => ({ user: backend.name, backend: backend.config.id }))
+    .toArray();
+
+  const options = [...Object.values(await getBackendConfigs())]
+    .filter(({ id }) => !locals.session?.backends.has(id))
+    .map(({ id, name }) => ({ value: id, label: name }));
+
+  return { existingSessions, options };
+};

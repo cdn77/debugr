@@ -1,3 +1,5 @@
 /node_modules/
-/packages/*/node_modules/
-/packages/*/dist/
+/core/node_modules/
+/core/dist/
+/plugins/*/node_modules/
+/plugins/*/dist/

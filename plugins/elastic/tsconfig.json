@@ -1,0 +1,14 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist"
+  },
+  "include": ["src"],
+  "references": [
+    { "path": "../../core" },
+    { "path": "../elastic-common" },
+    { "path": "../graphql-common" },
+    { "path": "../http-common" },
+    { "path": "../sql-common" }
+  ]
+}
