@@ -2,7 +2,7 @@
 
 Console output handler for [Debugr][debugr].
 
-This package provides `console.handler()` — a handler plugin that prints log entries to stdout. It
+This package provides `consoleHandler()` — a handler plugin that prints log entries to stdout. It
 supports two output formats:
 
 - **Text** — human-friendly output with optional colors, configurable level labels and timestamps,
@@ -32,10 +32,10 @@ pretty-printed SQL queries in the text output.
 ### Basic usage
 
 ```ts
-import { console } from '@debugr/console';
+import { consoleHandler } from '@debugr/console';
 import { debugr, LogLevel } from '@debugr/core';
 
-const logger = debugr(console.handler({ threshold: LogLevel.INFO }));
+const logger = debugr(consoleHandler({ threshold: LogLevel.INFO }));
 
 logger.info('Hello, world!');
 ```
@@ -53,7 +53,7 @@ Set `taskThreshold` to enable fingers-crossed mode:
 
 ```ts
 const logger = debugr(
-  console.handler({
+  consoleHandler({
     threshold: LogLevel.INFO,
     taskThreshold: LogLevel.WARNING,
   }),
@@ -69,7 +69,7 @@ const logger = debugr(
 ### JSON output
 
 ```ts
-const logger = debugr(console.handler({ format: 'json', threshold: LogLevel.DEBUG }));
+const logger = debugr(consoleHandler({ format: 'json', threshold: LogLevel.DEBUG }));
 ```
 
 Each entry is printed as a single line of JSON containing the entry's `type`, `ts`, `level` and
@@ -90,7 +90,7 @@ Each entry is printed as a single line of JSON containing the entry's `type`, `t
 
 ```ts
 const logger = debugr(
-  console.handler({
+  consoleHandler({
     levelMap: { [LogLevel.INFO]: 'info' }, // level label overrides
     colorMap: { [LogLevel.INFO]: 'magenta' }, // level color overrides
     colors: false, // disable ANSI colors
@@ -123,15 +123,15 @@ logged, e.g.:
 ```
 
 Entry types without a dedicated formatter fall back to the generic representation. The
-`console.formatter()` export can be used to provide a formatter for additional entry types.
+`consoleFormatter()` export can be used to provide a formatter for additional entry types.
 
 ## API reference
 
-### `console.handler(options?)`
+### `consoleHandler(options?)`
 
 Creates a plugin initializer for the console handler.
 
-### `console.formatter(type, format)`
+### `consoleFormatter(type, format)`
 
 Creates a plugin initializer that registers a console formatter for the given entry type, rendering
 entry data with the provided function. The format function accepts the entry data as the first

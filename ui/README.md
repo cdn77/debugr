@@ -50,7 +50,7 @@ backends:
       Notice: 35
 
     # optional: your application's task context mapping;
-    # should mirror the context mapping configured in your app's `elastic.handler()`
+    # should mirror the context mapping configured in your app's `elasticHandler()`
     context:
       my-property:
         type: keyword
@@ -91,7 +91,7 @@ backends:
 | `backends.<id>.nodes`        | `string[]`          | Elasticsearch node URLs (`http` / `https`).                                                                                                                                     |
 | `backends.<id>.indexPattern` | `string`            | Index pattern; must contain `{entryType}`, may contain `*` wildcards.                                                                                                           |
 | `backends.<id>.levels`       | `map<string, int>?` | Custom level names mapped to numeric values, merged over the built-in levels (`Internal` -1, `All` 0, `Trace` 10, `Debug` 20, `Info` 30, `Warning` 40, `Error` 50, `Fatal` 60). |
-| `backends.<id>.context`      | mapping?            | Mapping of the task context fields, as configured in your app using `elastic.handler({ context: { mapping: ... } })`.                                                           |
+| `backends.<id>.context`      | mapping?            | Mapping of the task context fields, as configured in your app using `elasticHandler({ context: { mapping: ... } })`.                                                           |
 | `backends.<id>.entryTypes`   | map?                | Custom entry types: `label` (required), `mappings` (data field mappings) and `render` (rendering rules).                                                                        |
 
 Field mappings use the same format as [`@debugr/elastic-common`][elastic-common] mappings, including
@@ -103,10 +103,10 @@ UI. Rendering rules come in three kinds — `text` (styled text with `{field}` p
 
 For the best experience, keep the UI configuration in sync with your application's logger setup:
 
-- `indexPattern` should match the `index` option of `elastic.handler()` (wildcards are allowed, so
+- `indexPattern` should match the `index` option of `elasticHandler()` (wildcards are allowed, so
   e.g. `my-app.*.{entryType}` covers time-based index rotation).
-- `context` should mirror the `context.mapping` passed to `elastic.handler()`.
-- Custom entry types registered with `elastic.mapping()` in your application should have a
+- `context` should mirror the `context.mapping` passed to `elasticHandler()`.
+- Custom entry types registered with `elasticMapping()` in your application should have a
   corresponding `entryTypes` entry here.
 
 ## Running

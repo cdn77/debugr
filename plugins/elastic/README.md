@@ -2,7 +2,7 @@
 
 Elasticsearch handler for [Debugr][debugr].
 
-This package provides `elastic.handler()` — a handler plugin that indexes structured log entries
+This package provides `elasticHandler()` — a handler plugin that indexes structured log entries
 into [Elasticsearch][elasticsearch]. Features:
 
 - **One index per entry type**, named from a configurable pattern, e.g. `my-app.generic`,
@@ -30,10 +30,10 @@ packages such as [`@debugr/express`][express] or [`@debugr/mikroorm`][mikroorm] 
 
 ```ts
 import { debugr } from '@debugr/core';
-import { elastic } from '@debugr/elastic';
+import { elasticHandler } from '@debugr/elastic';
 
 const logger = debugr(
-  elastic.handler({
+  elasticHandler({
     node: 'http://localhost:9200',
     auth: { username: 'elastic', password: 'secret' },
     index: 'my-app.{entryType}',
@@ -67,7 +67,7 @@ Define a context mapping to attach structured context to task entries:
 
 ```ts
 const logger = debugr(
-  elastic.handler({
+  elasticHandler({
     node: 'http://localhost:9200',
     index: 'my-app.{entryType}',
     context: {
@@ -99,12 +99,12 @@ logger.runTask(() => {
 Built-in entry types (`generic`, `http.request`, `http.response`, `graphql.request`, `sql.query`)
 have default transformers, so collectors work out of the box. Entry types without a transformer fall
 back to the generic representation. Register a mapping (and optionally a transform function) for
-your own entry types with `elastic.mapping()`:
+your own entry types with `elasticMapping()`:
 
 ```ts
 const logger = debugr(
-  elastic.handler({ node: 'http://localhost:9200', index: 'my-app.{entryType}' }),
-  elastic.mapping(
+  elasticHandler({ node: 'http://localhost:9200', index: 'my-app.{entryType}' }),
+  elasticMapping(
     'auth',
     {
       userId: { type: 'keyword', ui: { label: 'User ID' } },
@@ -131,11 +131,11 @@ omitted. See [`@debugr/elastic-common`][elastic-common] for the mapping type sys
 
 ## API reference
 
-### `elastic.handler(options)`
+### `elasticHandler(options)`
 
 Creates a plugin initializer for the Elasticsearch handler.
 
-### `elastic.mapping(type, mapping, transform?)`
+### `elasticMapping(type, mapping, transform?)`
 
 Creates a plugin initializer that registers an Elasticsearch transformer for the given entry type.
 The `transform` argument is required if the entry data doesn't match the mapping data shape.

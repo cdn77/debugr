@@ -21,12 +21,12 @@ Register the collector when creating the logger, then mount the middleware and e
 provides:
 
 ```ts
-import { console } from '@debugr/console';
+import { consoleHandler } from '@debugr/console';
 import { debugr } from '@debugr/core';
 import { expressCollector } from '@debugr/express';
 import express from 'express';
 
-const logger = debugr(expressCollector(), console.handler());
+const logger = debugr(expressCollector(), consoleHandler());
 
 const collector = logger.getPlugin('express');
 const app = express();

@@ -21,12 +21,12 @@ package such as [`@debugr/console`][console] or [`@debugr/elastic`][elastic] to 
 Register the collector when creating the logger, then install it into your server:
 
 ```ts
-import { console } from '@debugr/console';
+import { consoleHandler } from '@debugr/console';
 import { debugr } from '@debugr/core';
 import { insanerCollector } from '@debugr/insaner';
 import { HttpServer, Router, SimpleRoute, TextResponse } from 'insaner';
 
-const logger = debugr(insanerCollector(), console.handler());
+const logger = debugr(insanerCollector(), consoleHandler());
 
 const router = new Router();
 router.add(new SimpleRoute(/^\/hello$/, ['GET']), () => new TextResponse('Hello!'));

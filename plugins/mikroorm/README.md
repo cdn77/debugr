@@ -23,12 +23,12 @@ Register the collector when creating the logger, then hand the plugin instance t
 `loggerFactory` option:
 
 ```ts
-import { console } from '@debugr/console';
+import { consoleHandler } from '@debugr/console';
 import { debugr } from '@debugr/core';
 import { mikroOrmCollector } from '@debugr/mikroorm';
 import { MikroORM } from '@mikro-orm/core';
 
-const logger = debugr(mikroOrmCollector(), console.handler());
+const logger = debugr(mikroOrmCollector(), consoleHandler());
 
 const orm = await MikroORM.init({
   loggerFactory: () => logger.getPlugin('mikroorm'),

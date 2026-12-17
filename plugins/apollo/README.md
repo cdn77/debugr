@@ -25,10 +25,10 @@ Register the collector when creating the logger, then pass the plugin instance t
 import { ApolloServer } from '@apollo/server';
 import { startStandaloneServer } from '@apollo/server/standalone';
 import { apolloCollector } from '@debugr/apollo';
-import { console } from '@debugr/console';
+import { consoleHandler } from '@debugr/console';
 import { debugr, LogLevel } from '@debugr/core';
 
-const logger = debugr(apolloCollector({ level: LogLevel.INFO }), console.handler());
+const logger = debugr(apolloCollector({ level: LogLevel.INFO }), consoleHandler());
 
 const server = new ApolloServer({
   typeDefs,

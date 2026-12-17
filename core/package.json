@@ -1,6 +1,6 @@
 {
   "name": "@debugr/core",
-  "version": "5.0.0-rc.3",
+  "version": "5.0.0-rc.4",
   "description": "Advanced application logger",
   "homepage": "https://github.com/cdn77/debugr",
   "license": "MIT",

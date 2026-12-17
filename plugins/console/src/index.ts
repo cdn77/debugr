@@ -13,12 +13,9 @@ export type { FingersCrossedConsoleHandler, PassthroughConsoleHandler } from './
 export * from './formatters';
 export * from './types';
 
-export const console = {
-  handler,
-  formatter,
-};
-
-function handler(options: ConsoleHandlerOptions = {}): PluginInitializer<ConsoleHandler> {
+export function consoleHandler(
+  options: ConsoleHandlerOptions = {},
+): PluginInitializer<ConsoleHandler> {
   return (logger, pluginManager) => {
     const formatter =
       options.format !== 'json'
@@ -45,7 +42,7 @@ function handler(options: ConsoleHandlerOptions = {}): PluginInitializer<Console
   };
 }
 
-function formatter<Type extends EntryType>(
+export function consoleFormatter<Type extends EntryType>(
   type: Type,
   format: (data: EntryData<Type>, style: ConsoleStyle) => string,
 ): PluginInitializer<ConsoleFormatterPlugin<Type>> {

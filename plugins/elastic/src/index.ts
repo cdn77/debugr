@@ -12,31 +12,26 @@ export * from './elasticIndex';
 export * from './transformers';
 export * from './types';
 
-export const elastic = {
-  handler,
-  mapping,
-};
-
-function handler(options: ElasticHandlerOptions): PluginInitializer<ElasticHandler<never>>;
-function handler<ContextMapping extends ElasticMapping>(
+export function elasticHandler(options: ElasticHandlerOptions): PluginInitializer<ElasticHandler<never>>;
+export function elasticHandler<ContextMapping extends ElasticMapping>(
   options: ElasticHandlerOptionsWithContext<ContextMapping>,
 ): PluginInitializer<ElasticHandler<ContextMapping>>;
-function handler(
+export function elasticHandler(
   options: ElasticHandlerOptions | ElasticHandlerOptionsWithContext<any>,
 ): PluginInitializer<ElasticHandler<any>> {
   return (logger, pluginManager) => new ElasticHandler(logger, pluginManager, options);
 }
 
-function mapping<Type extends EntryType, Mapping extends ElasticMapping>(
+export function elasticMapping<Type extends EntryType, Mapping extends ElasticMapping>(
   type: Type,
   mapping: Mapping,
 ): EntryData<Type> extends ElasticData<Mapping> ? PluginInitializer : never;
-function mapping<Type extends EntryType, Mapping extends ElasticMapping>(
+export function elasticMapping<Type extends EntryType, Mapping extends ElasticMapping>(
   type: Type,
   mapping: Mapping,
   transform: (data: EntryData<Type>) => ElasticData<Mapping>,
 ): PluginInitializer;
-function mapping<Type extends EntryType, Mapping extends ElasticMapping>(
+export function elasticMapping<Type extends EntryType, Mapping extends ElasticMapping>(
   type: Type,
   mapping: Mapping,
   transform?: (data: EntryData<Type>) => ElasticData<Mapping>,

@@ -23,11 +23,11 @@ Requires Node.js >= 24.
 Use the `debugr()` factory to create a `Logger` with all plugins registered:
 
 ```ts
-import { console } from '@debugr/console';
+import { consoleHandler } from '@debugr/console';
 import { debugr } from '@debugr/core';
 
 const logger = debugr(
-  console.handler(), // a plugin initializer function
+  consoleHandler(), // a plugin initializer function
 );
 ```
 

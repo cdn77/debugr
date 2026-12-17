@@ -47,10 +47,10 @@ npm install @debugr/core @debugr/console
 ```
 
 ```ts
-import { console } from '@debugr/console';
+import { consoleHandler } from '@debugr/console';
 import { debugr, LogLevel } from '@debugr/core';
 
-const logger = debugr(console.handler({ threshold: LogLevel.INFO }));
+const logger = debugr(consoleHandler({ threshold: LogLevel.INFO }));
 
 logger.info('Hello, world!');
 ```
@@ -59,16 +59,16 @@ A more complete setup, collecting HTTP requests with Express and delivering them
 and Elasticsearch:
 
 ```ts
-import { console } from '@debugr/console';
+import { consoleHandler } from '@debugr/console';
 import { debugr, LogLevel } from '@debugr/core';
-import { elastic } from '@debugr/elastic';
+import { elasticHandler } from '@debugr/elastic';
 import { expressCollector } from '@debugr/express';
 import express from 'express';
 
 const logger = debugr(
   expressCollector(),
-  console.handler({ taskThreshold: LogLevel.WARNING }),
-  elastic.handler({
+  consoleHandler({ taskThreshold: LogLevel.WARNING }),
+  elasticHandler({
     node: 'http://localhost:9200',
     index: 'my-app.{entryType}',
   }),
