@@ -1,17 +1,24 @@
 import { isPromise } from 'util/types';
 import { Logger } from './logger';
 import { PluginManager } from './pluginManager';
-import type { AsyncPluginInitializer, AsyncPluginList, Falsy, Plugin, PluginList } from './types';
+import type {
+  AsyncPluginInitializer,
+  AsyncPluginOrInitializer,
+  Falsy,
+  GetPlugins,
+  Plugin,
+  PluginOrInitializer,
+} from './types';
 
 export type { Logger } from './logger';
 export * from './types';
 export type { PluginManager } from './pluginManager';
 
-export function debugr<Plugins extends Plugin[]>(...plugins: PluginList<Plugins>): Logger<Plugins>;
-export function debugr<Plugins extends Plugin[]>(
-  ...plugins: AsyncPluginList<Plugins>
-): Promise<Logger<Plugins>>;
-export function debugr(...plugins: AsyncPluginList<Plugin[]>): Promise<Logger> | Logger {
+export function debugr<Init extends PluginOrInitializer[]>(...init: Init): Logger<GetPlugins<Init>>;
+export function debugr<Init extends AsyncPluginOrInitializer[]>(
+  ...init: Init
+): Promise<Logger<GetPlugins<Init>>>;
+export function debugr(...plugins: AsyncPluginOrInitializer[]): Promise<Logger> | Logger {
   const manager = new PluginManager();
   const logger = new Logger(manager);
   const initializers: AsyncPluginInitializer[] = [];

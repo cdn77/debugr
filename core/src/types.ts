@@ -74,20 +74,19 @@ export type AsyncPluginInitializer<T extends Plugin = Plugin> = {
   (logger: Logger, pluginManager: PluginManager): Async<T | Falsy>;
 };
 
-export type PluginList<Plugins extends Plugin[]> = {
-  [K in keyof Plugins]: PluginInitializer<Plugins[K]> | Plugins[K] | Falsy;
-};
+export type PluginOrInitializer<T extends Plugin = Plugin> = PluginInitializer<T> | T | Falsy;
+export type AsyncPluginOrInitializer<T extends Plugin = Plugin> = Async<
+  AsyncPluginInitializer<T> | T | Falsy
+>;
 
-export type AsyncPluginList<Plugins extends Plugin[]> = {
-  [K in keyof Plugins]: Async<AsyncPluginInitializer<Plugins[K]> | Plugins[K] | Falsy>;
-};
-
-export type PluginFactory<T extends Plugin = Plugin> = {
-  (...args: any): PluginInitializer<T> | T | Falsy;
-};
-
-export type AsyncPluginFactory<T extends Plugin = Plugin> = {
-  (...args: any): Async<AsyncPluginInitializer<T> | T | Falsy>;
+export type GetPlugins<Init extends AsyncPluginOrInitializer[]> = {
+  [I in keyof Init]: Awaited<Init[I]> extends (infer P extends Plugin) | Falsy
+    ? P
+    : Awaited<Init[I]> extends ((...args: any) => infer R) | Falsy
+      ? Awaited<R> extends (infer P extends Plugin) | Falsy
+        ? P
+        : never
+      : never;
 };
 
 export type PluginTypeGuard<T extends Plugin> = {
