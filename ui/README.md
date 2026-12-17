@@ -91,7 +91,7 @@ backends:
 | `backends.<id>.nodes`        | `string[]`          | Elasticsearch node URLs (`http` / `https`).                                                                                                                                     |
 | `backends.<id>.indexPattern` | `string`            | Index pattern; must contain `{entryType}`, may contain `*` wildcards.                                                                                                           |
 | `backends.<id>.levels`       | `map<string, int>?` | Custom level names mapped to numeric values, merged over the built-in levels (`Internal` -1, `All` 0, `Trace` 10, `Debug` 20, `Info` 30, `Warning` 40, `Error` 50, `Fatal` 60). |
-| `backends.<id>.context`      | mapping?            | Mapping of the task context fields, as configured in your app using `elasticHandler({ context: { mapping: ... } })`.                                                           |
+| `backends.<id>.context`      | mapping?            | Mapping of the task context fields, as configured in your app using `elasticHandler({ context: { mapping: ... } })`.                                                            |
 | `backends.<id>.entryTypes`   | map?                | Custom entry types: `label` (required), `mappings` (data field mappings) and `render` (rendering rules).                                                                        |
 
 Field mappings use the same format as [`@debugr/elastic-common`][elastic-common] mappings, including

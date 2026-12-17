@@ -12,7 +12,9 @@ export * from './elasticIndex';
 export * from './transformers';
 export * from './types';
 
-export function elasticHandler(options: ElasticHandlerOptions): PluginInitializer<ElasticHandler<never>>;
+export function elasticHandler(
+  options: ElasticHandlerOptions,
+): PluginInitializer<ElasticHandler<never>>;
 export function elasticHandler<ContextMapping extends ElasticMapping>(
   options: ElasticHandlerOptionsWithContext<ContextMapping>,
 ): PluginInitializer<ElasticHandler<ContextMapping>>;

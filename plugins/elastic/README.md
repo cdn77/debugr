@@ -2,8 +2,8 @@
 
 Elasticsearch handler for [Debugr][debugr].
 
-This package provides `elasticHandler()` — a handler plugin that indexes structured log entries
-into [Elasticsearch][elasticsearch]. Features:
+This package provides `elasticHandler()` — a handler plugin that indexes structured log entries into
+[Elasticsearch][elasticsearch]. Features:
 
 - **One index per entry type**, named from a configurable pattern, e.g. `my-app.generic`,
   `my-app.http.request`.
