@@ -21,7 +21,7 @@ export type ConsoleJsonFormatterOptions = {
 export type ConsoleFormatterOptions = ConsoleTextFormatterOptions | ConsoleJsonFormatterOptions;
 
 export type ConsoleHandlerOptions = ConsoleFormatterOptions & {
-  taskThreshold?: undefined;
+  taskThreshold?: number;
   threshold?: number;
 };
 
