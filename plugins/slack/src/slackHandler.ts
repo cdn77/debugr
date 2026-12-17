@@ -9,11 +9,11 @@ export class SlackHandler implements HandlerPlugin {
   private readonly threshold: number;
 
   public constructor(private readonly options: SlackHandlerOptions) {
-    this.threshold = options.threshold ?? LogLevel.ERROR;
+    this.threshold = options.threshold ?? LogLevel.FATAL;
   }
 
   public async log(entry: LogEntry): Promise<void> {
-    if (entry.level >= LogLevel.ALL && entry.level < this.threshold) {
+    if (entry.level === LogLevel.INTERNAL || entry.level < this.threshold) {
       return;
     }
 

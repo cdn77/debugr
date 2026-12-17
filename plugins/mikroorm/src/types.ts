@@ -2,16 +2,10 @@ import type { LoggerNamespace } from '@mikro-orm/core';
 
 export type MikroORMLogNamespace = LoggerNamespace;
 export type MikroORMLogLevel = 'info' | 'warning' | 'error';
-
-export type MikroORMNamespaceMap = {
-  [namespace in MikroORMLogNamespace]: number | false;
-};
-
-export type MikroORMLevelMap = {
-  [level in MikroORMLogLevel]: number;
-};
+export type MikroORMLevelMap = Record<MikroORMLogLevel, number>;
+export type MikroORMNamespaceMap = Record<MikroORMLogNamespace, Record<MikroORMLogLevel, number | false> | false>;
 
 export type MikroORMPluginOptions = {
-  namespaces?: Partial<MikroORMNamespaceMap>;
+  namespaces?: Partial<Record<MikroORMLogNamespace, Partial<Record<MikroORMLogLevel, number | false>> | false>>;
   levels?: Partial<MikroORMLevelMap>;
 };

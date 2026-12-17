@@ -1,5 +1,5 @@
 import type { PluginInitializer } from '@debugr/core';
-import { defaultLevelMap, defaultNamespaceMap } from './defaults';
+import { defaultLevelMap, namespaceMapWithDefaults } from './defaults';
 import { MikroORMCollector } from './mikroormCollector';
 import type { MikroORMPluginOptions } from './types';
 
@@ -13,7 +13,7 @@ export function mikroOrmCollector({
   return (logger) =>
     new MikroORMCollector(
       logger,
-      { ...defaultNamespaceMap, ...namespaces },
+      namespaceMapWithDefaults(namespaces),
       { ...defaultLevelMap, ...levels },
     );
 }

@@ -13,10 +13,12 @@ export class PluginManager {
     return this.plugins.has(id);
   }
 
-  public get(id: string): Plugin {
+  public get(id: string, need?: true): Plugin;
+  public get(id: string, need: false): Plugin | undefined;
+  public get(id: string, need: boolean = true): Plugin | undefined {
     const plugin = this.plugins.get(id);
 
-    if (!plugin) {
+    if (need && !plugin) {
       throw new Error(`Unknown plugin: ${id}`);
     }
 

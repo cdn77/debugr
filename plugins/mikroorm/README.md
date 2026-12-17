@@ -55,8 +55,17 @@ import { mikroOrmCollector } from '@debugr/mikroorm';
 
 mikroOrmCollector({
   namespaces: {
-    'query-params': false, // disable a namespace entirely
-    deprecated: LogLevel.ERROR, // log deprecation notices as errors
+    // disable a namespace entirely:
+    'query-params': false,
+    // remap log levels within a namespace:
+    deprecated: {
+      info: LogLevel.ERROR,
+      warning: LogLevel.ERROR,
+    },
+    // disable only a single log level within a namespace:
+    discovery: {
+      info: false,
+    },
   },
   levels: {
     info: LogLevel.INFO, // level for queries without explicit level
@@ -73,25 +82,18 @@ defaults below.
 
 ### Plugin options
 
-| Option       | Type                            | Description                                                                   |
-| ------------ | ------------------------------- | ----------------------------------------------------------------------------- |
-| `namespaces` | `Partial<MikroORMNamespaceMap>` | Debugr level (or `false` to disable) per MikroORM log namespace.              |
-| `levels`     | `Partial<MikroORMLevelMap>`     | Debugr level per MikroORM query log level (`'info'`, `'warning'`, `'error'`). |
+| Option       | Type                            | Description                                                                    |
+|--------------|---------------------------------|--------------------------------------------------------------------------------|
+| `namespaces` | `Partial<MikroORMNamespaceMap>` | Debugr level map (or `false` to disable) per MikroORM log namespace and level. |
+| `levels`     | `Partial<MikroORMLevelMap>`     | Debugr level per MikroORM query log level (`'info'`, `'warning'`, `'error'`).  |
 
 ### Default level maps
 
-| MikroORM namespace | Default level      |
-| ------------------ | ------------------ |
-| `discovery`        | `LogLevel.DEBUG`   |
-| `info`             | `LogLevel.INFO`    |
-| `query`            | `LogLevel.INFO`    |
-| `query-params`     | `LogLevel.INFO`    |
-| `schema`           | `LogLevel.INFO`    |
-| `deprecated`       | `LogLevel.WARNING` |
+All MikroORM namespaces default to this level map as well.
 
 | MikroORM query level | Default level      |
 | -------------------- | ------------------ |
-| `info`               | `LogLevel.DEBUG`   |
+| `info`               | `LogLevel.INFO`   |
 | `warning`            | `LogLevel.WARNING` |
 | `error`              | `LogLevel.ERROR`   |
 

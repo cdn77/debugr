@@ -164,11 +164,19 @@ export class Logger<Plugins extends Plugin[] = any[]> {
     );
   }
 
-  public hasPlugin(id: string): id is PluginId<Plugins> {
+  public hasPlugin(id: PluginId<Plugins>): boolean {
     return this.pluginManager.has(id);
   }
 
-  public getPlugin<ID extends PluginId<Plugins>>(id: ID): GetPlugin<Plugins, ID> {
-    return this.pluginManager.get(id) as GetPlugin<Plugins, ID>;
+  public getPlugin<ID extends PluginId<Plugins>>(id: ID, need?: true): GetPlugin<Plugins, ID>;
+  public getPlugin<ID extends PluginId<Plugins>>(
+    id: ID,
+    need: false,
+  ): GetPlugin<Plugins, ID> | undefined;
+  public getPlugin<ID extends PluginId<Plugins>>(
+    id: ID,
+    need: boolean = true,
+  ): GetPlugin<Plugins, ID> | undefined {
+    return this.pluginManager.get(id, need as false) as GetPlugin<Plugins, ID> | undefined;
   }
 }

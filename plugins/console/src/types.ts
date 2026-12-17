@@ -20,19 +20,10 @@ export type ConsoleJsonFormatterOptions = {
 
 export type ConsoleFormatterOptions = ConsoleTextFormatterOptions | ConsoleJsonFormatterOptions;
 
-export type ConsolePassthroughHandlerOptions = ConsoleFormatterOptions & {
+export type ConsoleHandlerOptions = ConsoleFormatterOptions & {
   taskThreshold?: undefined;
   threshold?: number;
 };
-
-export type ConsoleFingersCrossedHandlerOptions = ConsoleFormatterOptions & {
-  taskThreshold: number;
-  threshold?: number;
-};
-
-export type ConsoleHandlerOptions =
-  | ConsolePassthroughHandlerOptions
-  | ConsoleFingersCrossedHandlerOptions;
 
 export interface ConsoleHandler extends HandlerPlugin {
   readonly id: 'console';

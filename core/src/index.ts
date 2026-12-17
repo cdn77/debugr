@@ -1,7 +1,7 @@
 import { isPromise } from 'util/types';
 import { Logger } from './logger';
 import { PluginManager } from './pluginManager';
-import type { AsyncPluginInitializer, AsyncPluginList, Plugin, PluginList } from './types';
+import type { AsyncPluginInitializer, AsyncPluginList, Falsy, Plugin, PluginList } from './types';
 
 export type { Logger } from './logger';
 export * from './types';
@@ -15,7 +15,7 @@ export function debugr(...plugins: AsyncPluginList<Plugin[]>): Promise<Logger> |
   const manager = new PluginManager();
   const logger = new Logger(manager);
   const initializers: AsyncPluginInitializer[] = [];
-  const asyncPlugins: Promise<Plugin>[] = [];
+  const asyncPlugins: Promise<Plugin | Falsy>[] = [];
 
   for (const pluginOrInit of plugins) {
     if (typeof pluginOrInit === 'function') {
@@ -26,7 +26,7 @@ export function debugr(...plugins: AsyncPluginList<Plugin[]>): Promise<Logger> |
           typeof plugin === 'function' ? plugin(logger, manager) : plugin,
         ),
       );
-    } else {
+    } else if (pluginOrInit) {
       manager.register(pluginOrInit);
     }
   }
@@ -36,7 +36,7 @@ export function debugr(...plugins: AsyncPluginList<Plugin[]>): Promise<Logger> |
 
     if (isPromise(plugin)) {
       asyncPlugins.push(plugin);
-    } else {
+    } else if (plugin) {
       manager.register(plugin);
     }
   }
@@ -47,7 +47,9 @@ export function debugr(...plugins: AsyncPluginList<Plugin[]>): Promise<Logger> |
 
   return Promise.all(asyncPlugins).then((plugins) => {
     for (const plugin of plugins) {
-      manager.register(plugin);
+      if (plugin) {
+        manager.register(plugin);
+      }
     }
 
     return logger;

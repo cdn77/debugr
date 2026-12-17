@@ -33,8 +33,8 @@ logger.fatal('Something failed', err);
 ```
 
 Entries below `threshold` are not posted (internal entries, which report problems in the logging
-system itself, always are). Qualifying entries are posted as a Slack message; by default a compact
-alert containing the entry type, message and the full entry as pretty-printed JSON.
+system itself, are never posted). Qualifying entries are posted as a Slack message; by default a
+compact alert containing the entry type, message and the full entry as pretty-printed JSON.
 
 ### Custom message formatting
 
@@ -70,7 +70,7 @@ not wrapped in an initializer function).
 | Option       | Type                | Default               | Description                                          |
 | ------------ | ------------------- | --------------------- | ---------------------------------------------------- |
 | `webhookUrl` | `string`            | —                     | **Required.** The incoming webhook URL to post to.   |
-| `threshold`  | `number`            | `LogLevel.ERROR`      | Minimum level for entries to be posted.              |
+| `threshold`  | `number`            | `LogLevel.FATAL`      | Minimum level for entries to be posted.              |
 | `channel`    | `string?`           | —                     | Channel to post to (if allowed by the webhook).      |
 | `username`   | `string?`           | —                     | Username to post as.                                 |
 | `iconUrl`    | `string?`           | —                     | URL of the message icon.                             |

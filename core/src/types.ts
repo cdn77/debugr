@@ -64,29 +64,30 @@ export interface Plugin {
 }
 
 export type Async<T> = Promise<T> | T;
+export type Falsy = undefined | null | false | 0 | '';
 
 export type PluginInitializer<T extends Plugin = Plugin> = {
-  (logger: Logger, pluginManager: PluginManager): T;
+  (logger: Logger, pluginManager: PluginManager): T | Falsy;
 };
 
 export type AsyncPluginInitializer<T extends Plugin = Plugin> = {
-  (logger: Logger, pluginManager: PluginManager): Async<T>;
+  (logger: Logger, pluginManager: PluginManager): Async<T | Falsy>;
 };
 
 export type PluginList<Plugins extends Plugin[]> = {
-  [K in keyof Plugins]: Plugins[K] | PluginInitializer<Plugins[K]>;
+  [K in keyof Plugins]: PluginInitializer<Plugins[K]> | Plugins[K] | Falsy;
 };
 
 export type AsyncPluginList<Plugins extends Plugin[]> = {
-  [K in keyof Plugins]: Async<Plugins[K] | AsyncPluginInitializer<Plugins[K]>>;
+  [K in keyof Plugins]: Async<AsyncPluginInitializer<Plugins[K]> | Plugins[K] | Falsy>;
 };
 
 export type PluginFactory<T extends Plugin = Plugin> = {
-  (...args: any): T | PluginInitializer<T>;
+  (...args: any): PluginInitializer<T> | T | Falsy;
 };
 
 export type AsyncPluginFactory<T extends Plugin = Plugin> = {
-  (...args: any): Async<T | AsyncPluginInitializer<T>>;
+  (...args: any): Async<AsyncPluginInitializer<T> | T | Falsy>;
 };
 
 export type PluginTypeGuard<T extends Plugin> = {

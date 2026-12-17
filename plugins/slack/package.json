@@ -1,6 +1,6 @@
 {
   "name": "@debugr/slack",
-  "version": "5.0.0-rc.1",
+  "version": "5.0.0-rc.2",
   "description": "Elastic log handler to debugr",
   "homepage": "https://github.com/cdn77/debugr",
   "license": "MIT",

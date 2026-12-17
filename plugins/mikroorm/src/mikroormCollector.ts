@@ -1,11 +1,11 @@
 import type { CollectorPlugin, Logger } from '@debugr/core';
-import { LogLevel, PluginKind } from '@debugr/core';
+import { PluginKind } from '@debugr/core';
 import type {
   LogContext,
   Logger as MikroORMLoggerInterface,
   LoggerNamespace,
 } from '@mikro-orm/core';
-import type { MikroORMLevelMap, MikroORMNamespaceMap } from './types';
+import type { MikroORMLevelMap, MikroORMLogLevel, MikroORMNamespaceMap } from './types';
 
 import '@debugr/sql-common';
 
@@ -25,19 +25,15 @@ export class MikroORMCollector implements CollectorPlugin, MikroORMLoggerInterfa
   }
 
   public log(namespace: LoggerNamespace, message: string, context?: LogContext): void {
-    const level = this.namespaceMap[namespace];
-
-    if (level !== false) {
-      this.logger.log(level, message, context);
-    }
+    this.logMessage(namespace, 'info', message, context);
   }
 
   public warn(namespace: LoggerNamespace, message: string, context?: LogContext): void {
-    this.logger.log(LogLevel.WARNING, message, context);
+    this.logMessage(namespace, 'warning', message, context);
   }
 
   public error(namespace: LoggerNamespace, message: string, context?: LogContext): void {
-    this.logger.log(LogLevel.ERROR, message, context);
+    this.logMessage(namespace, 'error', message, context);
   }
 
   public logQuery(context: LogContext): void {
@@ -52,6 +48,15 @@ export class MikroORMCollector implements CollectorPlugin, MikroORMLoggerInterfa
       affectedRows: context.affected,
       rows: context.results,
     });
+  }
+
+  private logMessage(namespace: LoggerNamespace, level: MikroORMLogLevel, message: string, context?: LogContext): void {
+    const map = this.namespaceMap[namespace];
+    const msgLevel = map !== false ? map[level] : false;
+
+    if (msgLevel !== false) {
+      this.logger.log(msgLevel, message, context);
+    }
   }
 
   public setDebugMode(): void {

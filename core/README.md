@@ -37,8 +37,17 @@ plug in. If any argument is asynchronous, `debugr()` returns a `Promise<Logger>`
 returns the `Logger` synchronously.
 
 The plugin list is inferred by TypeScript, so `logger.getPlugin(...)` returns the concrete type of
-the plugin registered under that id — e.g. for a logger created with `expressCollector()`,
+the plugin registered under that ID — e.g. for a logger created with `expressCollector()`,
 `logger.getPlugin('express')` is typed as `ExpressCollector`.
+
+Any form of plugin argument can also be (or eventually resolve to) a falsy value (`undefined`,
+`null`, `false`, `0`, or the empty string), allowing plugins to be registered conditionally (e.g.
+based on environment); the inferred plugin list will still include the plugin, but
+`logger.getPlugin()` will throw at runtime if the plugin was not registered. To check if a plugin is
+available at runtime prior to calling `logger.getPlugin()`, you may use `logger.hasPlugin()`;
+alternatively, the `logger.getPlugin()` method accepts an optional second boolean argument `need`,
+which you may set to `false` to make the method return `undefined` instead of throwing when the
+requested plugin isn't available.
 
 ### Logging messages
 
@@ -118,7 +127,7 @@ tasks, or the elastic handler to attach per-task context to entries.
 ### Accessing plugins
 
 ```ts
-logger.hasPlugin('console'); // type-safe id check
+logger.hasPlugin('console'); // check if plugin is available at runtime
 logger.getPlugin('console'); // the registered plugin instance
 ```
 
@@ -147,8 +156,8 @@ Creates a `Logger` and registers all given plugins. Each argument may be a `Plug
 | `log(level, data)` / `log(level, message, data?)` / `log(level, message, error, data?)` | Logs a generic entry at an arbitrary numeric level.                                                                                                                                            |
 | `trace()`, `debug()`, `info()`, `warning()`, `error()`, `fatal()`                       | Shortcuts for `log()` using predefined log levels.                                                                                                                                             |
 | `add<T extends EntryType>(type: T, level: number, data: EntryData<T>): Promise<void>`   | Logs a structured entry of the given type. Entries are dispatched to all registered handlers; if a handler throws, the error is reported to the remaining handlers as an internal-level entry. |
-| `hasPlugin(id: string): boolean`                                                        | Whether a plugin with the given ID is registered.                                                                                                                                              |
-| `getPlugin<ID>(id: ID): GetPlugin<Plugins, ID>`                                         | Returns the registered plugin; throws if unknown.                                                                                                                                              |
+| `hasPlugin(id: ID): boolean`                                                            | Whether a plugin with the given ID is registered.                                                                                                                                              |
+| `getPlugin<ID>(id: ID, need?: boolean): GetPlugin<Plugins, ID>`                         | Returns the registered plugin; throws if unknown and `need` is not `false`.                                                                                                                    |
 
 ### `enum LogLevel`
 
