@@ -50,7 +50,12 @@ export class MikroORMCollector implements CollectorPlugin, MikroORMLoggerInterfa
     });
   }
 
-  private logMessage(namespace: LoggerNamespace, level: MikroORMLogLevel, message: string, context?: LogContext): void {
+  private logMessage(
+    namespace: LoggerNamespace,
+    level: MikroORMLogLevel,
+    message: string,
+    context?: LogContext,
+  ): void {
     const map = this.namespaceMap[namespace];
     const msgLevel = map !== false ? map[level] : false;
 

@@ -83,7 +83,7 @@ defaults below.
 ### Plugin options
 
 | Option       | Type                            | Description                                                                    |
-|--------------|---------------------------------|--------------------------------------------------------------------------------|
+| ------------ | ------------------------------- | ------------------------------------------------------------------------------ |
 | `namespaces` | `Partial<MikroORMNamespaceMap>` | Debugr level map (or `false` to disable) per MikroORM log namespace and level. |
 | `levels`     | `Partial<MikroORMLevelMap>`     | Debugr level per MikroORM query log level (`'info'`, `'warning'`, `'error'`).  |
 
@@ -93,7 +93,7 @@ All MikroORM namespaces default to this level map as well.
 
 | MikroORM query level | Default level      |
 | -------------------- | ------------------ |
-| `info`               | `LogLevel.INFO`   |
+| `info`               | `LogLevel.INFO`    |
 | `warning`            | `LogLevel.WARNING` |
 | `error`              | `LogLevel.ERROR`   |
 

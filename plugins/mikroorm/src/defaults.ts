@@ -21,7 +21,11 @@ const namespaceList: MikroORMLogNamespace[] = [
   'deprecated',
 ];
 
-export function namespaceMapWithDefaults(namespaces: Partial<Record<MikroORMLogNamespace, Partial<Record<MikroORMLogLevel, number | false>> | false>>): MikroORMNamespaceMap {
+export function namespaceMapWithDefaults(
+  namespaces: Partial<
+    Record<MikroORMLogNamespace, Partial<Record<MikroORMLogLevel, number | false>> | false>
+  >,
+): MikroORMNamespaceMap {
   return Object.fromEntries(
     namespaceList.map((ns) => {
       const map = namespaces[ns];

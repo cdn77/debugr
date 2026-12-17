@@ -11,9 +11,8 @@ export function mikroOrmCollector({
   levels = {},
 }: MikroORMPluginOptions = {}): PluginInitializer<MikroORMCollector> {
   return (logger) =>
-    new MikroORMCollector(
-      logger,
-      namespaceMapWithDefaults(namespaces),
-      { ...defaultLevelMap, ...levels },
-    );
+    new MikroORMCollector(logger, namespaceMapWithDefaults(namespaces), {
+      ...defaultLevelMap,
+      ...levels,
+    });
 }
