@@ -49,9 +49,8 @@ export class ElasticIndex<
     const mapping: estypes.IndicesIndexSettings = version.gte('9.0')
       ? { mapping: { source: { mode: 'stored' } } }
       : {};
-    const _source: estypes.MappingTypeMapping = version.gte('9.0')
-      ? {}
-      : { _source: { mode: 'stored' } };
+    const _source: estypes.MappingTypeMapping =
+      !version.gte('8.0') || version.gte('9.0') ? {} : { _source: { mode: 'stored' } };
 
     try {
       await this.client.indices.create({
