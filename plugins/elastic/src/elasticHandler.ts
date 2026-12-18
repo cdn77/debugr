@@ -19,7 +19,7 @@ import type {
   ElasticHandlerOptionsWithContext,
   IndexFormatterFn,
 } from './types';
-import { proxyFromParent } from './utils';
+import { lazy, proxyFromParent, semver, type SemVer } from './utils';
 
 export class ElasticHandler<ContextMapping extends ElasticMapping>
   implements HandlerPlugin, TaskAwarePlugin<ElasticData<ContextMapping>>
@@ -28,6 +28,7 @@ export class ElasticHandler<ContextMapping extends ElasticMapping>
   readonly kind = PluginKind.Handler;
 
   private readonly client: ElasticClient;
+  private readonly version: PromiseLike<SemVer>;
   private readonly formatIndex: IndexFormatterFn;
   private readonly genericIndex: ElasticIndex<ContextMapping, GenericMapping, 'generic'>;
   private readonly indices: Map<EntryType, ElasticIndex<ContextMapping>> = new Map();
@@ -43,9 +44,11 @@ export class ElasticHandler<ContextMapping extends ElasticMapping>
     }: ElasticHandlerOptions | ElasticHandlerOptionsWithContext<ContextMapping>,
   ) {
     this.client = new ElasticClient(options);
+    this.version = lazy(this.getClusterVersion);
     this.formatIndex = typeof index === 'string' ? createDefaultIndexFormatter(index) : index;
     this.genericIndex = new ElasticIndex(
       this.client,
+      this.version,
       new GenericElasticTransformer(),
       this.formatIndex('generic'),
       context?.mapping ?? ({} as ContextMapping),
@@ -101,6 +104,7 @@ export class ElasticHandler<ContextMapping extends ElasticMapping>
 
     index = new ElasticIndex(
       this.client,
+      this.version,
       transformer,
       this.formatIndex(type),
       this.context?.mapping ?? ({} as ContextMapping),
@@ -123,4 +127,9 @@ export class ElasticHandler<ContextMapping extends ElasticMapping>
 
     return [task.id, task.path, this.context && task.data];
   }
+
+  private readonly getClusterVersion = async (): Promise<SemVer> => {
+    const info = await this.client.info();
+    return semver(info.version.number);
+  };
 }

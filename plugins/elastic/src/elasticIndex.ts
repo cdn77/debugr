@@ -3,20 +3,24 @@ import type { ElasticMapping, ElasticData } from '@debugr/elastic-common';
 import { createEntryMapping } from '@debugr/elastic-common';
 import type { Client as ElasticClient } from '@elastic/elasticsearch';
 import type { ElasticTransformerPlugin } from './transformers';
+import { lazy, type SemVer } from './utils';
 
 export class ElasticIndex<
   ContextMapping extends ElasticMapping = any,
   DataMapping extends ElasticMapping = any,
   T extends EntryType = any,
 > {
-  private indexCheck?: PromiseWithResolvers<void>;
+  private readonly indexCheck: PromiseLike<void>;
 
   constructor(
     private readonly client: ElasticClient,
+    private readonly version: PromiseLike<SemVer>,
     private readonly transformer: ElasticTransformerPlugin<T, DataMapping>,
     private readonly indexName: string,
     private readonly contextMapping: ContextMapping,
-  ) {}
+  ) {
+    this.indexCheck = lazy(this.ensureIndexExists);
+  }
 
   async put(
     entry: LogEntry<T>,
@@ -24,7 +28,7 @@ export class ElasticIndex<
     subtask?: number[],
     context?: ElasticData<ContextMapping>,
   ): Promise<void> {
-    await this.ensureIndexExists();
+    await this.indexCheck;
 
     await this.client.index({
       index: this.indexName,
@@ -39,18 +43,15 @@ export class ElasticIndex<
     });
   }
 
-  private async ensureIndexExists(): Promise<void> {
-    if (this.indexCheck) {
-      return this.indexCheck.promise;
-    }
-
-    this.indexCheck = Promise.withResolvers();
+  private readonly ensureIndexExists = async (): Promise<void> => {
+    const version = await this.version;
 
     try {
       await this.client.indices.create({
         index: this.indexName,
         settings: {
-          mode: 'logsdb',
+          mode: version.gte('8.17') ? 'logsdb' : undefined,
+          mapping: version.gte('9.0') ? { source: { mode: 'stored' } } : undefined,
           sort: {
             field: ['@timestamp'],
             order: ['ASC'],
@@ -59,9 +60,7 @@ export class ElasticIndex<
           },
         },
         mappings: {
-          _source: {
-            mode: 'stored',
-          },
+          _source: version.gte('9.0') ? undefined : { mode: 'stored' },
           properties: cleanupUiOptions(
             createEntryMapping(this.contextMapping, this.transformer.getMapping()),
           ),
@@ -75,9 +74,7 @@ export class ElasticIndex<
         throw e;
       }
     }
-
-    this.indexCheck.resolve();
-  }
+  };
 }
 
 function cleanupUiOptions(mapping: ElasticMapping): ElasticMapping {

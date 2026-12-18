@@ -26,3 +26,41 @@ export function proxyFromParent<T extends Record<string, any>>(parent: Partial<T
     },
   });
 }
+
+export function lazy<T>(get: () => Promise<T>): PromiseLike<T> {
+  let value: Promise<T>;
+
+  return {
+    async then<R>(fn: (v: T) => Promise<R> | R): Promise<R> {
+      value ??= get();
+      return fn(await value);
+    },
+  };
+}
+
+export type SemVer = {
+  version: string;
+  gte(version: string): boolean;
+};
+
+export function semver(version: string): SemVer {
+  const [major, minor, patch] = semver.parse(version);
+
+  return {
+    version,
+    gte(v: string): boolean {
+      const [m, i, p] = semver.parse(v);
+      return major > m || (major === m && (minor > i || (minor === i && patch >= p)));
+    },
+  };
+}
+
+semver.parse = (version: string): [major: number, minor: number, patch: number] => {
+  const match = version.match(/^(\d+)(?:\.(\d+)(?:\.(\d+).*)?)?$/);
+
+  if (!match) {
+    throw new Error(`Invalid version string: '${version}'`);
+  }
+
+  return [parseInt(match[1], 10), parseInt(match[2] ?? '0', 10), parseInt(match[3] ?? '0', 10)];
+};
