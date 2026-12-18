@@ -1,7 +1,7 @@
 import type { EntryType, LogEntry } from '@debugr/core';
 import type { ElasticMapping, ElasticData } from '@debugr/elastic-common';
 import { createEntryMapping } from '@debugr/elastic-common';
-import type { Client as ElasticClient } from '@elastic/elasticsearch';
+import type { Client as ElasticClient, estypes } from '@elastic/elasticsearch';
 import type { ElasticTransformerPlugin } from './transformers';
 import { lazy, type SemVer } from './utils';
 
@@ -45,13 +45,20 @@ export class ElasticIndex<
 
   private readonly ensureIndexExists = async (): Promise<void> => {
     const version = await this.version;
+    const mode: estypes.IndicesIndexSettings = version.gte('8.17') ? { mode: 'logsdb' } : {};
+    const mapping: estypes.IndicesIndexSettings = version.gte('9.0')
+      ? { mapping: { source: { mode: 'stored' } } }
+      : {};
+    const _source: estypes.MappingTypeMapping = version.gte('9.0')
+      ? {}
+      : { _source: { mode: 'stored' } };
 
     try {
       await this.client.indices.create({
         index: this.indexName,
         settings: {
-          mode: version.gte('8.17') ? 'logsdb' : undefined,
-          mapping: version.gte('9.0') ? { source: { mode: 'stored' } } : undefined,
+          ...mode,
+          ...mapping,
           sort: {
             field: ['@timestamp'],
             order: ['ASC'],
@@ -60,7 +67,7 @@ export class ElasticIndex<
           },
         },
         mappings: {
-          _source: version.gte('9.0') ? undefined : { mode: 'stored' },
+          ..._source,
           properties: cleanupUiOptions(
             createEntryMapping(this.contextMapping, this.transformer.getMapping()),
           ),
