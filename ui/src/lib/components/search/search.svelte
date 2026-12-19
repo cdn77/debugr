@@ -6,6 +6,7 @@
 
   export type SearchProps = {
     form: RemoteForm<SearchFilter, any>;
+    onsubmit?: (filter: SearchFilter) => void;
     class?: ClassValue;
   };
 
@@ -26,7 +27,7 @@
 
   initSearchContext();
 
-  let { form, class: className }: SearchProps = $props();
+  let { form, onsubmit, class: className }: SearchProps = $props();
   let entries = $derived(
     form.fields.entries.value()?.filter((v): v is ValidEntryFilter => v?.entryType !== undefined) ??
       [],
@@ -54,7 +55,11 @@
 
   const submit: RemoteFormEnhanceCallback<SearchFilter> = async (form) => {
     loading = true;
-    await form.submit();
+
+    if (await form.submit()) {
+      onsubmit?.(form.fields.value() as SearchFilter);
+    }
+
     loading = false;
   };
 </script>

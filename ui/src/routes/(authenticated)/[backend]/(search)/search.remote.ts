@@ -1,7 +1,7 @@
 import { searchFilterSchema } from '#lib/common/search.ts';
 import { requireSession } from '#lib/server/auth.ts';
 import type { SearchResult } from '#lib/server/elastic.ts';
-import { log, withLogger } from '#lib/server/logger.ts';
+import { withLogger } from '#lib/server/logger.ts';
 import { form, getRequestEvent } from '$app/server';
 
 export const searchForm = form(searchFilterSchema, async (search) => {
@@ -16,11 +16,7 @@ export const searchForm = form(searchFilterSchema, async (search) => {
   let error: boolean = false;
 
   try {
-    tasks = await withLogger(async () => {
-      const result = await client.search(search);
-      log.flush();
-      return result;
-    });
+    tasks = await withLogger(async () => client.search(search));
   } catch (e: any) {
     console.log(e);
     tasks = [];

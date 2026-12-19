@@ -29,8 +29,8 @@ export class Elastic {
     });
 
     const pattern = RegExp.escape(this.indexPattern)
-      .replace(/\\\*/g, '(?:.+?)')
-      .replace('\\{entryType\\}', '(.+?)');
+      .replace(/\\\*/g, '.*')
+      .replace('\\{entryType\\}', '(.+)');
     this.entryTypePattern = new RegExp(`^${pattern}$`);
   }
 
