@@ -1,20 +1,9 @@
-import { z } from 'zod';
-
 /****** Operators & common schemas ******/
 
-export const dateTimeSchema = z.iso.datetime();
-
-export const keyValOperatorSchema = z.enum(['exists', 'eq', 'prefix', 'regexp']).default('exists');
-export type KeyValOperator = z.infer<typeof keyValOperatorSchema>;
-
-export const logicOperatorSchema = z.enum(['and', 'or']).default('and');
-export type LogicOperator = z.infer<typeof logicOperatorSchema>;
-
-export const ordinalOperatorSchema = z.enum(['lt', 'lte', 'eq', 'gte', 'gt']).default('eq');
-export type OrdinalOperator = z.infer<typeof ordinalOperatorSchema>;
-
-export const stringOperatorSchema = z.enum(['prefix', 'eq', 'regexp']).default('eq');
-export type StringOperator = z.infer<typeof stringOperatorSchema>;
+export type KeyValOperator = 'exists' | 'eq' | 'prefix' | 'regexp';
+export type LogicOperator = 'and' | 'or';
+export type OrdinalOperator = 'lt' | 'lte' | 'eq' | 'gte' | 'gt';
+export type StringOperator = 'prefix' | 'eq' | 'regexp';
 
 const regexpFlags = [
   'ALL',
@@ -26,272 +15,191 @@ const regexpFlags = [
   'NONE',
 ] as const;
 
-export const regexpFlagSchema = z.enum(regexpFlags);
-export type RegexpFlag = z.infer<typeof regexpFlagSchema>;
+export type RegexpFlag = (typeof regexpFlags)[number];
 
-const flagPattern = regexpFlags.join('|');
-export const regexpFlagListSchema = z.stringFormat(
-  'regexp-flag-list',
-  new RegExp(`^(?:${flagPattern})(?:|(?:${flagPattern}))*$`),
-);
-export type RegexpFlagList = z.infer<typeof regexpFlagListSchema>;
+export type BaseFilterSchema = {
+  field: string;
+};
 
-export const baseFilterSchema = z.object({
-  field: z.string().min(1),
-});
-export type BaseFilterSchema = z.infer<typeof baseFilterSchema>;
+export type BooleanFilterParams = {
+  value: boolean;
+};
 
-/****** Boolean ******/
-
-export const booleanFilterParamsSchema = z.object({
-  value: z.optional(z.boolean()).default(false),
-});
-export type BooleanFilterParams = z.infer<typeof booleanFilterParamsSchema>;
-
-export const booleanFilterSchema = baseFilterSchema.extend({
-  type: z.literal('boolean'),
-  params: booleanFilterParamsSchema,
-});
-export type BooleanFilter = z.infer<typeof booleanFilterSchema>;
+export type BooleanFilter = BaseFilterSchema & {
+  type: 'boolean';
+  params: BooleanFilterParams;
+};
 
 /****** DateTime ******/
 
-export const dateTimeFilterParamsSchema = z.object({
-  operator: ordinalOperatorSchema,
-  value: dateTimeSchema,
-});
-export type DateTimeFilterParams = z.infer<typeof dateTimeFilterParamsSchema>;
+export type DateTimeFilterParams = {
+  operator: OrdinalOperator;
+  value: string;
+};
 
-export const dateTimeFilterSchema = baseFilterSchema.extend({
-  type: z.literal('datetime'),
-  params: dateTimeFilterParamsSchema,
-});
-export type DateTimeFilter = z.infer<typeof dateTimeFilterSchema>;
+export type DateTimeFilter = BaseFilterSchema & {
+  type: 'datetime';
+  params: DateTimeFilterParams;
+};
 
 /****** DateTime Range ******/
 
-export const dateTimeRageFilterParamsSchema = z
-  .object({
-    since: dateTimeSchema,
-    until: dateTimeSchema,
-  })
-  .refine(({ since, until }) => Date.parse(since) < Date.parse(until), {
-    error: 'Range start must be lower than range end',
-    path: ['until'],
-  });
-export type DateTimeRangeFilterParams = z.infer<typeof dateTimeRageFilterParamsSchema>;
+export type DateTimeRangeFilterParams = {
+  since: string;
+  until: string;
+};
 
-export const dateTimeRangeFilterSchema = baseFilterSchema.extend({
-  type: z.literal('datetime-range'),
-  params: dateTimeRageFilterParamsSchema,
-});
-export type DateTimeRangeFilter = z.infer<typeof dateTimeRangeFilterSchema>;
+export type DateTimeRangeFilter = BaseFilterSchema & {
+  type: 'datetime-range';
+  params: DateTimeRangeFilterParams;
+};
 
 /****** Enums ******/
 
-export const enumFilterParamsSchema = z.object({
-  operator: ordinalOperatorSchema.optional(),
-  values: z.array(z.union([z.number(), z.string()])).min(1),
-});
-export type EnumFilterParams = z.infer<typeof enumFilterParamsSchema>;
+export type EnumFilterParams = {
+  operator: OrdinalOperator;
+  values: (string | number)[];
+};
 
-export const enumFilterSchema = baseFilterSchema.extend({
-  type: z.literal('enum'),
-  params: enumFilterParamsSchema,
-});
-export type EnumFilter = z.infer<typeof enumFilterSchema>;
+export type EnumFilter = BaseFilterSchema & {
+  type: 'enum';
+  params: EnumFilterParams;
+};
 
 /****** Exists ******/
 
-export const existsFilterSchema = baseFilterSchema.extend({
-  type: z.literal('exists'),
-  // no params - this filter only checks if a field is set
-});
-export type ExistsFilter = z.infer<typeof existsFilterSchema>;
+export type ExistsFilter = BaseFilterSchema & {
+  type: 'exists';
+};
 
 /****** Float ******/
 
-export const floatFilterParamsSchema = z.object({
-  operator: ordinalOperatorSchema,
-  value: z.number(),
-});
-export type FloatFilterParams = z.infer<typeof floatFilterParamsSchema>;
+export type NumericFilterParams = {
+  operator: OrdinalOperator;
+  value: number;
+};
 
-export const floatFilterSchema = baseFilterSchema.extend({
-  type: z.literal('float'),
-  params: floatFilterParamsSchema,
-});
-export type FloatFilter = z.infer<typeof floatFilterSchema>;
+export type FloatFilter = BaseFilterSchema & {
+  type: 'float';
+  params: NumericFilterParams;
+};
 
 /****** Float Range ******/
 
-export const floatRageFilterParamsSchema = z
-  .object({
-    min: z.number(),
-    gte: z.optional(z.boolean()).default(false),
-    max: z.number(),
-    lte: z.optional(z.boolean()).default(false),
-  })
-  .refine(({ min, max }) => min < max, {
-    error: 'Range start must be lower than range end',
-    path: ['max'],
-  });
-export type FloatRangeFilterParams = z.infer<typeof floatRageFilterParamsSchema>;
+export type NumericRangeFilterParams = {
+  min: number;
+  gte: boolean;
+  max: number;
+  lte: boolean;
+};
 
-export const floatRangeFilterSchema = baseFilterSchema.extend({
-  type: z.literal('float-range'),
-  params: floatRageFilterParamsSchema,
-});
-export type FloatRangeFilter = z.infer<typeof floatRangeFilterSchema>;
+export type FloatRangeFilter = BaseFilterSchema & {
+  type: 'float-range';
+  params: NumericRangeFilterParams;
+};
 
 /****** Fulltext ******/
 
-export const fulltextFilterParamsSchema = z.object({
-  value: z.string().min(1),
-});
-export type FulltextFilterParams = z.infer<typeof fulltextFilterParamsSchema>;
+export type FulltextFilterParams = {
+  value: string;
+};
 
-export const fulltextFilterSchema = baseFilterSchema.extend({
-  type: z.literal('fulltext'),
-  params: fulltextFilterParamsSchema,
-});
-export type FulltextFilter = z.infer<typeof fulltextFilterSchema>;
+export type FulltextFilter = BaseFilterSchema & {
+  type: 'fulltext';
+  params: FulltextFilterParams;
+};
 
 /****** Int ******/
 
-export const intFilterParamsSchema = z.object({
-  operator: ordinalOperatorSchema,
-  value: z.int(),
-});
-export type IntFilterParams = z.infer<typeof intFilterParamsSchema>;
-
-export const intFilterSchema = baseFilterSchema.extend({
-  type: z.literal('int'),
-  params: intFilterParamsSchema,
-});
-export type IntFilter = z.infer<typeof intFilterSchema>;
+export type IntFilter = BaseFilterSchema & {
+  type: 'int';
+  params: NumericFilterParams;
+};
 
 /****** Int Range ******/
 
-export const intRageFilterParamsSchema = z
-  .object({
-    min: z.int(),
-    gte: z.optional(z.boolean()).default(false),
-    max: z.int(),
-    lte: z.optional(z.boolean()).default(false),
-  })
-  .refine(({ min, max }) => min < max, {
-    error: 'Range start must be lower than range end',
-    path: ['max'],
-  });
-export type IntRangeFilterParams = z.infer<typeof intRageFilterParamsSchema>;
-
-export const intRangeFilterSchema = baseFilterSchema.extend({
-  type: z.literal('int-range'),
-  params: intRageFilterParamsSchema,
-});
-export type IntRangeFilter = z.infer<typeof intRangeFilterSchema>;
+export type IntRangeFilter = BaseFilterSchema & {
+  type: 'int-range';
+  params: NumericRangeFilterParams;
+};
 
 /****** Ip ******/
 
-export const ipFilterParamsSchema = z.object({
-  value: z.union([z.ipv4(), z.ipv6(), z.cidrv4(), z.cidrv6()]),
-});
-export type IpFilterParams = z.infer<typeof ipFilterParamsSchema>;
+export type IpFilterParams = {
+  value: string;
+};
 
-export const ipFilterSchema = baseFilterSchema.extend({
-  type: z.literal('ip'),
-  params: ipFilterParamsSchema,
-});
-export type IpFilter = z.infer<typeof ipFilterSchema>;
+export type IpFilter = BaseFilterSchema & {
+  type: 'ip';
+  params: IpFilterParams;
+};
 
 /****** Key-Value Pairs ******/
 
-export const keyValueFilterParamsSchema = z
-  .object({
-    key: z.string().min(1),
-    operator: keyValOperatorSchema,
-    value: z.optional(z.string()),
-    flags: regexpFlagListSchema.optional(),
-    caseInsensitive: z.optional(z.boolean()).default(false),
-  })
-  .refine((params) => params.operator === 'exists' || !!params.value?.length, {
-    error: `Value must be specified when operator is not 'exists'`,
-    path: ['value'],
-  });
-export type KeyValueFilterParams = z.infer<typeof keyValueFilterParamsSchema>;
+export type KeyValueFilterParams = {
+  key: string;
+  operator: KeyValOperator;
+  value?: string;
+  flags?: string;
+  caseInsensitive: boolean;
+};
 
-export const keyValueFilterSchema = baseFilterSchema.extend({
-  type: z.literal('key-value'),
-  params: keyValueFilterParamsSchema,
-});
-export type KeyValueFilter = z.infer<typeof keyValueFilterSchema>;
+export type KeyValueFilter = BaseFilterSchema & {
+  type: 'key-value';
+  params: KeyValueFilterParams;
+};
 
 /****** String ******/
 
-export const stringFilterParamsSchema = z.object({
-  operator: stringOperatorSchema,
-  value: z.string().min(1),
-  flags: regexpFlagListSchema.optional(),
-  caseInsensitive: z.optional(z.boolean()).default(false),
-});
-export type StringFilterParams = z.infer<typeof stringFilterParamsSchema>;
+export type StringFilterParams = {
+  operator: StringOperator;
+  value: string;
+  flags?: string;
+  caseInsensitive: boolean;
+};
 
-export const stringFilterSchema = baseFilterSchema.extend({
-  type: z.literal('string'),
-  params: stringFilterParamsSchema,
-});
-export type StringFilter = z.infer<typeof stringFilterSchema>;
+export type StringFilter = BaseFilterSchema & {
+  type: 'string';
+  params: StringFilterParams;
+};
 
 /***** Expressions ******/
 
-export const singleFilterSchema = z.discriminatedUnion('type', [
-  booleanFilterSchema,
-  dateTimeFilterSchema,
-  dateTimeRangeFilterSchema,
-  enumFilterSchema,
-  existsFilterSchema,
-  floatFilterSchema,
-  floatRangeFilterSchema,
-  fulltextFilterSchema,
-  intFilterSchema,
-  intRangeFilterSchema,
-  ipFilterSchema,
-  keyValueFilterSchema,
-  stringFilterSchema,
-]);
-export type SingleFilter = z.infer<typeof singleFilterSchema>;
+export type SingleFilter =
+  | BooleanFilter
+  | DateTimeFilter
+  | DateTimeRangeFilter
+  | EnumFilter
+  | ExistsFilter
+  | FloatFilter
+  | FloatRangeFilter
+  | FulltextFilter
+  | IntFilter
+  | IntRangeFilter
+  | IpFilter
+  | KeyValueFilter
+  | StringFilter;
 
-export const logicExpressionParamsSchema = z.object({
-  operator: logicOperatorSchema,
-  filters: z.array(singleFilterSchema).min(1),
-});
-export type LogicExpressionParams = z.infer<typeof logicExpressionParamsSchema>;
+export type LogicExpressionParams = {
+  operator: LogicOperator;
+  filters: SingleFilter[];
+};
 
-// intentionally not extending baseFilterSchema
-export const logicExpressionSchema = z.object({
-  type: z.literal('logic'),
-  params: logicExpressionParamsSchema,
-});
-export type LogicExpression = z.infer<typeof logicExpressionSchema>;
+export type LogicExpression = {
+  type: 'logic';
+  params: LogicExpressionParams;
+};
 
-export const filterSchema = z.union([logicExpressionSchema, singleFilterSchema]);
-export type Filter = z.infer<typeof filterSchema>;
+export type Filter = SingleFilter | LogicExpression;
 
-export const entryFilterSchema = z.object({
-  entryType: z.string().min(1),
-  operator: logicOperatorSchema,
-  filters: z
-    .array(filterSchema, { error: 'Add one or more search criteria' })
-    .min(1, { error: 'Add one or more search criteria' }),
-});
-export type EntryFilter = z.infer<typeof entryFilterSchema>;
+export type EntryFilter = {
+  entryType: string;
+  operator: LogicOperator;
+  filters: Filter[];
+};
 
-export const searchFilterSchema = z.object({
-  entries: z
-    .array(entryFilterSchema, { error: 'Add one or more search criteria' })
-    .min(1, { error: 'Add one or more search criteria' }),
-  operator: logicOperatorSchema,
-  timeRange: dateTimeRageFilterParamsSchema,
-});
-export type SearchFilter = z.infer<typeof searchFilterSchema>;
+export type SearchFilter = {
+  entries: EntryFilter[];
+  operator: LogicOperator;
+  timeRange: DateTimeRangeFilterParams;
+};

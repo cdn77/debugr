@@ -1,14 +1,44 @@
 <script module lang="ts">
   import { CalendarDateTime } from '@internationalized/date';
   import type { ClassValue } from 'cn';
-  import type { RemoteFormField } from '$app/server';
+  import { flattenBox } from '#lib/utils.ts';
+  import type { FieldMapper, MaybeWrapped } from '../field-mapper.ts';
+  import { type CommonFieldProps, FieldState } from '../field-state.svelte.ts';
+  import { datetime } from './utils.ts';
 
   export type DateTimeFieldProps = {
     id?: string;
-    field: RemoteFormField<string>;
-    defaultValue?: string;
+    field: DateTimeFieldState;
     class?: ClassValue;
   };
+
+  export class DateTimeFieldState<T extends string | undefined = string> extends FieldState<
+    T,
+    CalendarDateTime
+  > {
+    readonly props: CommonFieldProps;
+
+    static required(initialValue?: MaybeWrapped<string>): DateTimeFieldState {
+      return new DateTimeFieldState(datetime().required(), initialValue);
+    }
+
+    static optional(initialValue?: MaybeWrapped<string>): DateTimeFieldState<string | undefined> {
+      return new DateTimeFieldState(datetime(), initialValue);
+    }
+
+    constructor(mapper: FieldMapper<CalendarDateTime, T>, initialValue?: MaybeWrapped<T>) {
+      super(mapper, initialValue);
+      this.props = flattenBox(this.commonProps);
+    }
+
+    get dateTime(): CalendarDateTime | undefined {
+      return this.input ?? undefined;
+    }
+
+    set dateTime(value: CalendarDateTime | undefined) {
+      this.input = value ?? null;
+    }
+  }
 </script>
 
 <script lang="ts">
@@ -16,26 +46,11 @@
   import * as InputGroup from '#lib/components/ui/input-group/index.ts';
   import * as Popover from '#lib/components/ui/popover/index.ts';
   import { cn } from '#lib/utils.ts';
-  import { createIssueTarget } from '../issues.svelte';
   import TimeSelector from './time-selector.svelte';
-  import { formatValue, formatLabel, parseDateTime } from './utils.ts';
+  import { formatLabel } from './utils.ts';
 
   const defaultId = $props.id();
-  let { id = defaultId, field, defaultValue, class: className }: DateTimeFieldProps = $props();
-
-  const issues = createIssueTarget(() => field.issues());
-  let { 'aria-invalid': ariaInvalid } = $derived(field.as('datetime-local', defaultValue));
-  let value = $derived(parseDateTime(field.value() ?? defaultValue));
-
-  function get(): CalendarDateTime | undefined {
-    return value;
-  }
-
-  function set(value?: CalendarDateTime): void {
-    if (value) {
-      field.set(formatValue(value));
-    }
-  }
+  let { id = defaultId, field, class: className }: DateTimeFieldProps = $props();
 </script>
 
 <div
@@ -54,23 +69,19 @@
           'tabular-nums data-[empty=true]:text-muted-foreground',
         )}
         data-slot="input-group-control"
-        data-empty={!value}
-        aria-invalid={ariaInvalid}
+        data-empty={!field.input}
+        {...field.props}
       >
         {#snippet child({ props })}
-          <InputGroup.Button size="sm" {...props} {...issues}>
-            {formatLabel('Select date and time...', value)}
+          <InputGroup.Button size="sm" {...props}>
+            {formatLabel('Select date and time...', field.dateTime)}
           </InputGroup.Button>
         {/snippet}
       </Popover.Trigger>
     </InputGroup.Addon>
-    <Popover.Content class="grid w-auto grid-cols-[min-content_min-content] gap-0 p-0 pr-3">
-      <Calendar type="single" bind:value={get, set} initialFocus />
-      <TimeSelector id={`${id}__time`} label="Time" bind:value={get, set} />
+    <Popover.Content class="grid w-auto grid-cols-[min-content_min-content] gap-0 py-3 pr-3 pl-0">
+      <Calendar type="single" bind:value={field.dateTime} initialFocus class="py-0" />
+      <TimeSelector id={`${id}__time`} label="Time" bind:value={field.dateTime} />
     </Popover.Content>
   </Popover.Root>
-
-  {#if value}
-    <input {...field.as('hidden', formatValue(value))} />
-  {/if}
 </div>

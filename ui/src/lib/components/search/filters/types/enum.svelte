@@ -1,48 +1,90 @@
 <script module lang="ts">
-  import type { EnumDefinition, StringEnumOption, NumericEnumOption } from '@debugr/elastic-common';
+  import type { EnumDefinition } from '@debugr/elastic-common';
   import type { ClassValue } from 'cn';
   import type { Snippet } from 'svelte';
-  import type { EnumFilterParams } from '#lib/common/search.ts';
-  import type { RemoteFormFields } from '$app/server';
+  import type { EnumFilter, EnumFilterParams } from '#lib/common/search.ts';
+  import {
+    type FieldError,
+    type MaybeWrapped,
+    MultiSelectFieldState,
+    normalizeEnumOptions,
+    unwrap,
+  } from '../../fields/index.ts';
+  import { OrdinalOperatorFieldState } from '../../operators/index.ts';
+  import { validateAll } from './utils.ts';
 
   export type EnumFilterProps = {
     id?: string;
-    params: RemoteFormFields<EnumFilterParams>;
+    filter: EnumFilterState;
     class?: ClassValue;
     addon?: Snippet;
   };
+
+  export class EnumFilterState {
+    readonly type = 'enum';
+    readonly params: {
+      operator: OrdinalOperatorFieldState;
+      values: MultiSelectFieldState<string | number, string | number>;
+    };
+
+    private readonly numeric: boolean;
+
+    constructor(
+      readonly field: string,
+      definition: EnumDefinition,
+      params?: MaybeWrapped<Partial<EnumFilterParams>>,
+    ) {
+      const init = $derived(unwrap(params));
+
+      const options = normalizeEnumOptions(definition);
+      this.numeric = typeof options[0]?.value === 'number';
+
+      this.params = {
+        operator: new OrdinalOperatorFieldState(() => init?.operator ?? 'eq'),
+        values: new MultiSelectFieldState(options, undefined, undefined, () => init?.values),
+      };
+    }
+
+    get showOperator(): boolean {
+      return this.numeric && this.params.values.selection.length < 2;
+    }
+
+    get filter(): EnumFilter {
+      return {
+        type: 'enum',
+        field: this.field,
+        params: {
+          operator: this.params.operator.value,
+          values: this.params.values.value,
+        },
+      };
+    }
+
+    get errors(): FieldError[] {
+      return [...this.params.operator.errors, ...this.params.values.errors];
+    }
+
+    validate(): boolean {
+      return validateAll(this.params.operator, this.params.values);
+    }
+  }
 </script>
 
 <script lang="ts">
-  import type { RemoteFormField } from '$app/server';
-  import { getFieldContext } from '../../context.svelte.ts';
-  import { normalizeEnumOptions, Select } from '../../fields/index.ts';
+  import { Select } from '../../fields/index.ts';
   import { OrdinalOperatorPicker } from '../../operators/index.ts';
   import Container from './container.svelte';
 
-  const context = getFieldContext();
-
-  if (!context.enumDefinition) {
-    throw new Error(`Invalid enum field context in field ${context.field}`);
-  }
-
-  let { params, ...rest }: EnumFilterProps = $props();
-  let [options, numeric] = $derived(normalizeEnumOptions(context.enumDefinition));
-  let operator = $derived(numeric && (params.values.value()?.length ?? 0) < 2);
+  let { filter, ...rest }: EnumFilterProps = $props();
 </script>
 
-<Container {...rest}>
+<Container errors={filter.errors} {...rest}>
   {#snippet children({ id })}
     <OrdinalOperatorPicker
       id={`${id}__operator`}
-      field={params.operator}
-      class={[!operator && 'hidden']}
+      field={filter.params.operator}
+      class={[!filter.showOperator && 'hidden']}
     />
-    <Select
-      multiple
-      id={`${id}__values`}
-      {options}
-      field={params.values as unknown as RemoteFormField<string[]>}
-    />
+    <Select id={`${id}__values`} field={filter.params.values} />
   {/snippet}
 </Container>

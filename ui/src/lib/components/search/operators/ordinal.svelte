@@ -1,12 +1,11 @@
 <script module lang="ts">
   import type { ClassValue } from 'cn';
   import type { OrdinalOperator } from '#lib/common/search.ts';
-  import type { RemoteFormField } from '$app/server';
-  import type { SelectOption } from '../fields/index.ts';
+  import { type MaybeWrapped, type SelectOption, SingleSelectFieldState } from '../fields/index.ts';
 
   export type OrdinalProps = {
     id?: string;
-    field: RemoteFormField<OrdinalOperator>;
+    field: OrdinalOperatorFieldState;
     class?: ClassValue;
   };
 
@@ -17,6 +16,15 @@
     { value: 'gte', label: '>=' },
     { value: 'gt', label: '>' },
   ];
+
+  export class OrdinalOperatorFieldState extends SingleSelectFieldState<
+    OrdinalOperator,
+    OrdinalOperator
+  > {
+    constructor(initialValue?: MaybeWrapped<OrdinalOperator>) {
+      super(options, undefined, undefined, initialValue);
+    }
+  }
 </script>
 
 <script lang="ts">
@@ -27,11 +35,6 @@
   let { class: className, ...rest }: OrdinalProps = $props();
 </script>
 
-<InputGroup.Addon>
-  <Select
-    {options}
-    class={cn('w-8 [&>svg]:hidden', className)}
-    itemClass="font-mono font-bold"
-    {...rest}
-  />
+<InputGroup.Addon class="ml-0! pl-0">
+  <Select class={cn('w-8 [&>svg]:hidden', className)} itemClass="font-mono font-bold" {...rest} />
 </InputGroup.Addon>

@@ -22,3 +22,7 @@ includeWorkspaceRoot: true
 
 allowBuilds:
   '@apollo/protobufjs': true
+
+permissions:
+  tsdown:
+    skills: false

@@ -1,54 +1,47 @@
 <script module lang="ts">
-  import type { EnumDefinition } from '@debugr/elastic-common';
   import type { ClassValue } from 'cn';
-  import type { RemoteFormField } from '$app/server';
+  import type { NumericFieldState } from './numeric-state.svelte.ts';
+  import { SingleSelectFieldState } from './select-state.svelte.ts';
 
-  export type NumericFieldProps = {
+  export type NumericFieldProps<T extends number | undefined> = {
     id?: string;
-    field: RemoteFormField<number>;
-    enum?: EnumDefinition;
+    field: NumericFieldState<T> | SingleSelectFieldState<T, number>;
     class?: ClassValue;
   };
 </script>
 
-<script lang="ts">
+<script lang="ts" generics="T extends number | undefined">
   import * as InputGroup from '#lib/components/ui/input-group/index.ts';
   import * as Select from '#lib/components/ui/select/index.ts';
   import { cn } from '#lib/utils.ts';
-  import { createIssueTarget } from './issues.svelte';
   import { selectClasses } from './select.svelte';
-  import { normalizeEnumOptions } from './utils.ts';
+  import { invalidReset } from './utils.ts';
 
   const defaultId = $props.id();
-  let { id = defaultId, field, enum: enumDef, class: className }: NumericFieldProps = $props();
-  let [options] = $derived(enumDef ? normalizeEnumOptions(enumDef) : []);
-  const issues = createIssueTarget(() => field.issues());
-
-  function get(): string | undefined {
-    return field.value() as any;
-  }
-
-  function set(value?: string): void {
-    field.set(value as number | undefined);
-  }
+  let { id = defaultId, field, class: className }: NumericFieldProps<T> = $props();
 </script>
 
-{#if options}
-  <Select.Root type="single" items={options} bind:value={get, set}>
-    <Select.Trigger class={cn(selectClasses, className)}>
-      <InputGroup.Input {id} {...field.as('number')} {...issues} class="w-16 text-end" />
+{#if field instanceof SingleSelectFieldState}
+  <Select.Root type="single" items={field.items} bind:value={field.selection}>
+    <Select.Trigger class={cn(selectClasses, className)} {...field.props}>
+      {@render input()}
     </Select.Trigger>
     <Select.Content class="min-w-max">
-      {#each options as option (option.value)}
-        <Select.Item {...option} class="pr-8" />
+      {#each field.items as item (item.value)}
+        <Select.Item {...item} class="pr-8" />
       {/each}
     </Select.Content>
   </Select.Root>
 {:else}
-  <InputGroup.Input
-    {id}
-    {...field.as('number')}
-    {...issues}
-    class={cn('w-16 text-end', className)}
-  />
+  {@render input()}
 {/if}
+
+{#snippet input()}
+  <InputGroup.Input
+    type="number"
+    {id}
+    bind:value={field.input}
+    onblur={field.props.onblur}
+    class={cn(invalidReset, 'w-16 text-end')}
+  />
+{/snippet}

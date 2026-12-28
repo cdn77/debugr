@@ -1,12 +1,11 @@
 <script module lang="ts">
   import type { ClassValue } from 'cn';
   import type { KeyValOperator } from '#lib/common/search.ts';
-  import type { RemoteFormField } from '$app/server';
-  import type { SelectOption } from '../fields/index.ts';
+  import { SingleSelectFieldState, type SelectOption, type MaybeWrapped } from '../fields/index.ts';
 
   export type KeyValProps = {
     id?: string;
-    field: RemoteFormField<KeyValOperator>;
+    field: KeyValOperatorFieldState;
     class?: ClassValue;
   };
 
@@ -16,6 +15,15 @@
     { value: 'eq', label: 'is' },
     //{ value: 'regexp', label: 'matches' }, // currently unsupported by Elastic
   ];
+
+  export class KeyValOperatorFieldState extends SingleSelectFieldState<
+    KeyValOperator,
+    KeyValOperator
+  > {
+    constructor(initialValue?: MaybeWrapped<KeyValOperator>) {
+      super(options, undefined, undefined, initialValue);
+    }
+  }
 </script>
 
 <script lang="ts">
@@ -25,6 +33,6 @@
   let { ...rest }: KeyValProps = $props();
 </script>
 
-<InputGroup.Addon>
-  <Select {options} {...rest} />
+<InputGroup.Addon class="ml-0! pl-0">
+  <Select {...rest} />
 </InputGroup.Addon>

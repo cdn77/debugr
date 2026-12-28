@@ -1,39 +1,54 @@
 <script module lang="ts">
   import type { ClassValue } from 'cn';
   import type { Snippet } from 'svelte';
-  import type { DateTimeRangeFilterParams } from '#lib/common/search.ts';
-  import type { RemoteFormFields } from '$app/server';
+  import type { DateTimeRangeFilter, DateTimeRangeFilterParams } from '#lib/common/search.ts';
+  import { DateTimeRangeState, type FieldError, type MaybeWrapped } from '../../fields/index.ts';
 
   export type DateTimeRangeFilterProps = {
     id?: string;
     class?: ClassValue;
-    params: RemoteFormFields<DateTimeRangeFilterParams>;
+    filter: DateTimeRangeFilterState;
     addon?: Snippet;
   };
+
+  export class DateTimeRangeFilterState {
+    readonly type = 'datetime-range';
+    readonly params: DateTimeRangeState;
+
+    constructor(
+      readonly field: string,
+      params?: MaybeWrapped<Partial<DateTimeRangeFilterParams>>,
+    ) {
+      this.params = new DateTimeRangeState(params);
+    }
+
+    get filter(): DateTimeRangeFilter {
+      return {
+        type: 'datetime-range',
+        field: this.field,
+        params: this.params.value,
+      };
+    }
+
+    get errors(): FieldError[] {
+      return this.params.errors;
+    }
+
+    validate(): boolean {
+      return this.params.validate();
+    }
+  }
 </script>
 
 <script lang="ts">
-  import * as InputGroup from '#lib/components/ui/input-group/index.ts';
   import { DateTimeRangeField } from '../../fields/index.ts';
   import Container from './container.svelte';
 
-  let { params, ...rest }: DateTimeRangeFilterProps = $props();
-  const until = new Date();
-  const since = new Date(until.getTime() - 604_800_000);
-
-  until.setMinutes(60 * Math.ceil(until.getMinutes() / 60), 0, 0);
-  since.setMinutes(60 * Math.ceil(since.getMinutes() / 60), 0, 0);
+  let { filter, ...rest }: DateTimeRangeFilterProps = $props();
 </script>
 
-<Container {...rest}>
+<Container errors={filter.errors} {...rest}>
   {#snippet children({ id })}
-    <DateTimeRangeField
-      id={`${id}__range`}
-      class="order-1"
-      since={params.since}
-      until={params.until}
-      defaultSince={since.toJSON()}
-      defaultUntil={until.toJSON()}
-    />
+    <DateTimeRangeField id={`${id}__range`} class="order-1" params={filter.params} />
   {/snippet}
 </Container>

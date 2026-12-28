@@ -1,12 +1,11 @@
 <script module lang="ts">
   import type { ClassValue } from 'cn';
   import type { StringOperator } from '#lib/common/search.ts';
-  import type { RemoteFormField } from '$app/server';
-  import type { SelectOption } from '../fields/index.ts';
+  import { type MaybeWrapped, type SelectOption, SingleSelectFieldState } from '../fields/index.ts';
 
   export type StringProps = {
     id?: string;
-    field: RemoteFormField<StringOperator>;
+    field: StringOperatorFieldState;
     class?: ClassValue;
   };
 
@@ -15,6 +14,15 @@
     { value: 'eq', label: 'is' },
     { value: 'regexp', label: 'matches' },
   ];
+
+  export class StringOperatorFieldState extends SingleSelectFieldState<
+    StringOperator,
+    StringOperator
+  > {
+    constructor(initialValue: MaybeWrapped<StringOperator>) {
+      super(options, undefined, undefined, initialValue);
+    }
+  }
 </script>
 
 <script lang="ts">
@@ -24,6 +32,6 @@
   let { ...rest }: StringProps = $props();
 </script>
 
-<InputGroup.Addon>
-  <Select {options} {...rest} />
+<InputGroup.Addon class="ml-0! pl-0">
+  <Select {...rest} />
 </InputGroup.Addon>

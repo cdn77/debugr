@@ -1,20 +1,21 @@
 <script module lang="ts">
   import type { ClassValue } from 'cn';
   import type { RegexpFlag } from '#lib/common/search.ts';
-  import type { RemoteFormField } from '$app/server';
+  import { BooleanFieldState } from '../boolean.svelte';
+  import { StringFieldState } from './string-state.svelte.ts';
 
   export type StringFlagsProps = {
     id?: string;
-    flags: RemoteFormField<string>;
+    flags: StringFieldState<string | undefined>;
     showFlags?: boolean;
-    caseInsensitive: RemoteFormField<boolean>;
+    caseInsensitive: BooleanFieldState;
     class?: ClassValue;
   };
 
   const allFlags: RegexpFlag[] = ['COMPLEMENT', 'EMPTY', 'INTERVAL', 'INTERSECTION', 'ANYSTRING'];
 
-  function parseFlags(flags?: string): RegexpFlag[] {
-    return flags === undefined || !flags.length || /(^|\|)ALL(\||$)/i.test(flags)
+  function parseFlags(flags: string | null): RegexpFlag[] {
+    return !flags?.length || /(^|\|)ALL(\||$)/i.test(flags)
       ? allFlags
       : /(^|\|)NONE(\||$)/i.test(flags)
         ? []
@@ -32,28 +33,28 @@
   import * as Dropdown from '#lib/components/ui/dropdown-menu/index.ts';
   import * as InputGroup from '#lib/components/ui/input-group/index.ts';
   import { cn } from '#lib/utils.ts';
+  import { invalidClasses } from '../utils.ts';
 
   const defaultId = $props.id();
   let {
     id = defaultId,
-    flags: flagsField,
+    flags,
     showFlags,
     caseInsensitive,
     class: className,
   }: StringFlagsProps = $props();
 
-  let flags = $derived(new Set(parseFlags(flagsField.value())));
+  let flagSet = $derived(new Set(parseFlags(flags.input)));
 
   function toggleFlag(flag: RegexpFlag, on: boolean): void {
     if (on) {
-      flags.add(flag);
+      flagSet.add(flag);
     } else {
-      flags.delete(flag);
+      flagSet.delete(flag);
     }
 
-    flagsField.set(
-      flags.size >= allFlags.length ? undefined : flags.size < 1 ? 'NONE' : [...flags].join('|'),
-    );
+    flags.input =
+      flagSet.size >= allFlags.length ? null : flagSet.size < 1 ? 'NONE' : [...flagSet].join('|');
   }
 </script>
 
@@ -61,7 +62,13 @@
   <Dropdown.Root>
     <Dropdown.Trigger {id}>
       {#snippet child({ props })}
-        <InputGroup.Button variant="ghost" size="icon-sm" class={cn(className)} {...props}>
+        <InputGroup.Button
+          variant="ghost"
+          size="icon-sm"
+          class={cn(invalidClasses, className)}
+          aria-invalid={flags.props['aria-invalid'] ?? caseInsensitive.props['aria-invalid']}
+          {...props}
+        >
           <FlagIcon />
         </InputGroup.Button>
       {/snippet}
@@ -82,7 +89,7 @@
             </Button>
           </Dropdown.Label>
           <Dropdown.CheckboxItem
-            bind:checked={() => flags.size >= allFlags.length, () => flagsField.set(undefined)}
+            bind:checked={() => flagSet.size >= allFlags.length, () => (flags.input = null)}
             class="col-span-full"
           >
             <code>ALL</code>
@@ -93,7 +100,7 @@
           {@render flag('INTERSECTION', '&')}
           {@render flag('ANYSTRING', '@')}
           <Dropdown.CheckboxItem
-            bind:checked={() => flags.size < 1, () => flagsField.set('NONE')}
+            bind:checked={() => flagSet.size < 1, () => (flags.input = 'NONE')}
             value="NONE"
             class="col-span-full"
           >
@@ -103,7 +110,7 @@
         <Dropdown.Separator class="col-span-full" />
       {/if}
       <Dropdown.CheckboxItem
-        bind:checked={() => caseInsensitive.value() ?? false, (on) => caseInsensitive.set(on)}
+        bind:checked={caseInsensitive.checked}
         class="grid grid-cols-[min-content_1fr]"
       >
         <Dropdown.Shortcut class="mr-auto">Aa</Dropdown.Shortcut>
@@ -113,16 +120,9 @@
   </Dropdown.Root>
 </InputGroup.Addon>
 
-{#if flags.size < allFlags.length}
-  <input {...flagsField.as('hidden', flagsField.value()!)} />
-{/if}
-{#if caseInsensitive.value()}
-  <input {...caseInsensitive.as('hidden', true)} />
-{/if}
-
 {#snippet flag(value: RegexpFlag, symbol: string)}
   <Dropdown.CheckboxItem
-    bind:checked={() => flags.has(value), (on) => toggleFlag(value, on)}
+    bind:checked={() => flagSet.has(value), (on) => toggleFlag(value, on)}
     class="col-span-full grid grid-cols-subgrid"
   >
     <Dropdown.Shortcut class="mx-0 text-center">{symbol}</Dropdown.Shortcut>

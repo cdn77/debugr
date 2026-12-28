@@ -237,7 +237,7 @@ export const Filter = {
       params: { since, until },
     }),
   },
-  enum: (field: string, values: string[], operator?: OrdinalOperator) => ({
+  enum: (field: string, values: string[], operator: OrdinalOperator = 'eq') => ({
     type: 'enum',
     field,
     params: { operator, values },

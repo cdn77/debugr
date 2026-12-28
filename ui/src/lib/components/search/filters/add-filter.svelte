@@ -1,9 +1,9 @@
 <script module lang="ts">
   import type { ClassValue } from 'cn';
-  import type { Filter } from '#lib/common/search.ts';
+  import type { SearchState } from '../state.svelte.ts';
 
   export type AddFilterProps = {
-    onadd?: (entryType: string, filter: Filter) => void;
+    search: SearchState;
     class?: ClassValue;
   };
 
@@ -22,8 +22,8 @@
   import { page } from '$app/state';
   import { type FilterDefinition, getSearchContext } from '../context.svelte.ts';
 
-  const search = getSearchContext();
-  let { onadd, class: className }: AddFilterProps = $props();
+  const context = getSearchContext();
+  let { search, class: className }: AddFilterProps = $props();
   let container: HTMLElement | null = $state(null);
   let open = $state(false);
   let value = $state('');
@@ -47,12 +47,7 @@
   function add(entryType: string, field: string, filter: FilterDefinition<any>): void {
     value = '';
     open = false;
-
-    onadd?.(entryType, {
-      field,
-      type: filter.type,
-      params: filter.defaults as any,
-    });
+    search.get(entryType).add(field, filter.type);
   }
 
   async function goToTask(): Promise<void> {
@@ -83,7 +78,7 @@
     />
     <Command.List class={cn(open || 'hidden')}>
       <Command.Empty>No results found.</Command.Empty>
-      {#each search.entryTypes.values() as entry, i (entry.entryType)}
+      {#each context.entryTypes.values() as entry, i (entry.entryType)}
         {#if i > 0}
           <Command.Separator />
         {/if}

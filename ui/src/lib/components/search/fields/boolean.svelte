@@ -1,23 +1,44 @@
 <script module lang="ts">
   import type { ClassValue } from 'cn';
-  import type { RemoteFormField } from '$app/server';
+  import { flattenBox } from '#lib/utils.ts';
+  import { bool, type MaybeWrapped } from './field-mapper.ts';
+  import { type CommonFieldProps, FieldState } from './field-state.svelte.ts';
 
   export type BooleanFieldProps = {
     id?: string;
-    field: RemoteFormField<boolean>;
+    field: BooleanFieldState;
     class?: ClassValue;
   };
+
+  export class BooleanFieldState extends FieldState<boolean, boolean> {
+    readonly props: CommonFieldProps;
+
+    constructor(initialValue?: MaybeWrapped<boolean>) {
+      super(bool(), initialValue);
+      this.props = flattenBox(this.commonProps);
+    }
+
+    get checked(): boolean {
+      return this.input ?? false;
+    }
+
+    set checked(checked: boolean | undefined) {
+      this.input = checked ?? false;
+    }
+
+    readonly toggle = (): void => {
+      this.input = !this.input;
+    };
+  }
 </script>
 
 <script lang="ts">
   import * as InputGroup from '#lib/components/ui/input-group/index.ts';
   import { cn } from '#lib/utils.ts';
-  import { createIssueTarget } from './issues.svelte';
+  import { invalidClasses } from './utils.ts';
 
   const defaultId = $props.id();
   let { id = defaultId, field, class: className }: BooleanFieldProps = $props();
-  let { 'aria-invalid': ariaInvalid } = $derived(field.as('checkbox'));
-  const issues = createIssueTarget(() => field.issues());
 </script>
 
 <InputGroup.Addon class={cn(className)}>
@@ -25,13 +46,11 @@
     {id}
     variant="ghost"
     size="sm"
+    class={invalidClasses}
     data-slot="input-group-control"
-    aria-invalid={ariaInvalid}
-    onclick={() => field.set(!field.value())}
-    {...issues}
+    onclick={field.toggle}
+    {...field.props}
   >
-    {field.value() ? 'True' : 'False'}
+    {field.input ? 'True' : 'False'}
   </InputGroup.Button>
 </InputGroup.Addon>
-
-<input {...field.as('hidden', field.value() ?? false)} />

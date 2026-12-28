@@ -1,76 +1,48 @@
 <script module lang="ts">
-  import type { EnumDefinition } from '@debugr/elastic-common';
   import type { ClassValue } from 'cn';
-  import type { RemoteFormField } from '$app/server';
+  import { SingleSelectFieldState } from '../select-state.svelte.ts';
+  import type { StringFieldState } from './string-state.svelte.ts';
 
-  export type StringFieldProps = {
+  export type StringFieldProps<T extends string | undefined> = {
     id?: string;
-    field: RemoteFormField<string>;
+    field: StringFieldState<T> | SingleSelectFieldState<T, string>;
     class?: ClassValue;
     placeholder?: string;
-    normalize?: 'lower' | 'upper';
-    enum?: EnumDefinition;
   };
 </script>
 
-<script lang="ts">
+<script lang="ts" generics="T extends string | undefined">
   import * as InputGroup from '#lib/components/ui/input-group/index.ts';
   import * as Select from '#lib/components/ui/select/index.ts';
   import { cn } from '#lib/utils.ts';
-  import { createIssueTarget } from '../issues.svelte';
   import { selectClasses } from '../select.svelte';
-  import { normalizeEnumOptions } from '../utils.ts';
+  import { invalidClasses } from '../utils.ts';
 
   const defaultId = $props.id();
-  let {
-    id = defaultId,
-    field,
-    class: className,
-    placeholder,
-    normalize,
-    enum: enumDef,
-  }: StringFieldProps = $props();
-
-  const issues = createIssueTarget(() => field.issues());
-  let { name, defaultValue, 'aria-invalid': ariaInvalid } = $derived(field.as('text'));
-  let [options] = $derived(enumDef ? normalizeEnumOptions(enumDef) : []);
-
-  function get() {
-    return field.value();
-  }
-
-  function set(v?: string): void {
-    field.set(
-      normalize === 'upper' ? v?.toUpperCase() : normalize === 'lower' ? v?.toLowerCase() : v,
-    );
-  }
+  let { id = defaultId, field, class: className, placeholder }: StringFieldProps<T> = $props();
 </script>
 
-{#if options}
-  <Select.Root type="single" items={options} bind:value={get, set}>
-    <Select.Trigger class={cn(selectClasses, className)}>
-      {@render input('w-24')}
+{#if field instanceof SingleSelectFieldState}
+  <Select.Root type="single" items={field.items} bind:value={field.selection}>
+    <Select.Trigger class={cn(selectClasses, className)} onblur={field.props.onblur}>
+      {@render input()}
     </Select.Trigger>
     <Select.Content class="min-w-max">
-      {#each options as option (option.value)}
-        <Select.Item {...option} class="pr-8" />
+      {#each field.items as item (item.value)}
+        <Select.Item {...item} class="pr-8" />
       {/each}
     </Select.Content>
   </Select.Root>
 {:else}
-  {@render input(cn('w-24', className))}
+  {@render input(className)}
 {/if}
 
-<input type="hidden" {name} value={get()} />
-
-{#snippet input(cls?: string)}
+{#snippet input(className?: ClassValue)}
   <InputGroup.Input
     {id}
-    bind:value={get, set}
-    {defaultValue}
-    aria-invalid={ariaInvalid}
-    class={cls}
+    bind:value={field.input}
+    class={cn(invalidClasses, 'w-24 placeholder:italic', className)}
     {placeholder}
-    {...issues}
+    {...field.props}
   />
 {/snippet}

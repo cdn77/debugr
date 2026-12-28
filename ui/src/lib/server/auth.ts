@@ -51,7 +51,14 @@ export async function getUserSession(cookies: Cookies): Promise<UserSession | un
 export function requireSession(): UserSession;
 export function requireSession(backendId: string): BackendSession;
 export function requireSession(backendId?: string): UserSession | BackendSession {
-  const { locals, url } = getRequestEvent();
+  const { url } = getRequestEvent();
+  return requireSession.at(url, backendId as any);
+}
+
+function requireSessionAt(url: URL): UserSession;
+function requireSessionAt(url: URL, backendId: string): BackendSession;
+function requireSessionAt(url: URL, backendId?: string): UserSession | BackendSession {
+  const { locals } = getRequestEvent();
 
   if (!locals.session) {
     redirectToLogin(url, backendId);
@@ -69,6 +76,8 @@ export function requireSession(backendId?: string): UserSession | BackendSession
 
   return session;
 }
+
+requireSession.at = requireSessionAt;
 
 function redirectToLogin(url: URL, backendId?: string): never {
   const params = new URLSearchParams();

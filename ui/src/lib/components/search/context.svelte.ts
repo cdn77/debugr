@@ -1,18 +1,45 @@
 import {
   createEntryMapping,
-  type EnumDefinition,
   genericMapping,
   graphqlRequestMapping,
   httpRequestMapping,
   httpResponseMapping,
-  type KeyNormalizeOption,
   sqlQueryMapping,
+  type EnumDefinition,
+  type KeyNormalizeOption,
 } from '@debugr/elastic-common';
 import { createContext } from 'svelte';
 import type { EntryTypeDefinition, Mapping } from '#lib/common/config.ts';
-import type { SingleFilter } from '#lib/common/search.ts';
+import type {
+  BooleanFilterParams,
+  DateTimeFilterParams,
+  DateTimeRangeFilterParams,
+  EnumFilterParams,
+  FulltextFilterParams,
+  IpFilterParams,
+  KeyValueFilterParams,
+  NumericFilterParams,
+  NumericRangeFilterParams,
+  SingleFilter,
+  StringFilterParams,
+} from '#lib/common/search.ts';
 import { getCurrentBackend } from '#lib/components/backend/index.ts';
-import type { RemoteFormIssue } from '$app/server';
+import type { MaybeWrapped } from './fields/index.ts';
+import {
+  BooleanFilterState,
+  DateTimeFilterState,
+  DateTimeRangeFilterState,
+  EnumFilterState,
+  FloatFilterState,
+  FloatRangeFilterState,
+  FulltextFilterState,
+  IntFilterState,
+  IntRangeFilterState,
+  IpFilterState,
+  KeyValueFilterState,
+  type SingleFilterState,
+  StringFilterState,
+} from './filters/index.ts';
 
 const [getSearchContext, setSearchContext] = createContext<SearchContext>();
 
@@ -52,15 +79,16 @@ export function getFieldContext(need: boolean = true): FieldContext | undefined 
   return getFieldCtx();
 }
 
-export function initFieldContext(field: string, issues: () => RemoteFormIssue[] | undefined): void {
-  const entry = getEntryFilterContext();
-  const context = entry.fields.get(field);
+export function initFieldContext(field: string): FieldContext {
+  const entryContext = getEntryFilterContext();
+  const fieldContext = entryContext.fields.get(field);
 
-  if (!context) {
-    throw new Error(`Unknown field '${field}' in '${entry.label}' entry`);
+  if (!fieldContext) {
+    throw new Error(`Unknown field '${field}' on entry type '${entryContext.entryType}'`);
   }
 
-  setFieldCtx(context.for(issues));
+  setFieldCtx(fieldContext);
+  return fieldContext;
 }
 
 export class SearchContext {
@@ -69,8 +97,8 @@ export class SearchContext {
 
 export class EntryFilterContext {
   readonly label: string;
-  readonly fields: Map<string, FieldDefinitionContext>;
-  readonly groups: Map<string | null, FieldDefinitionContext[]>;
+  readonly fields: Map<string, FieldContext>;
+  readonly groups: Map<string | null, FieldContext[]>;
 
   constructor(
     readonly entryType: string,
@@ -81,40 +109,115 @@ export class EntryFilterContext {
   }
 }
 
-export class FieldDefinitionContext {
+export class FieldContext {
   constructor(
     readonly field: string,
     readonly type: string,
     readonly label: string,
-    readonly filterDefinitions: FilterDefinition<any>[],
+    readonly filterDefinitions: FilterDefinition[],
     readonly enumDefinition?: EnumDefinition,
     readonly keys?: KeyNormalizeOption,
   ) {}
 
-  for(issues: () => RemoteFormIssue[] | undefined): FieldContext {
-    return new FieldContext(
-      this.field,
-      this.type,
-      this.label,
-      issues,
-      this.enumDefinition,
-      this.keys,
-    );
+  createFilter(type: string, params?: MaybeWrapped<any>): SingleFilterState {
+    switch (type) {
+      case 'boolean':
+        return this.createBooleanFilter(params);
+      case 'datetime':
+        return this.createDateTimeFilter(params);
+      case 'datetime-range':
+        return this.createDateTimeRangeFilter(params);
+      case 'enum':
+        return this.createEnumFilter(params);
+      case 'fulltext':
+        return this.createFulltextFilter(params);
+      case 'ip':
+        return this.createIpFilter(params);
+      case 'key-value':
+        return this.createKeyValueFilter(params);
+      case 'int':
+        return this.createIntFilter(params);
+      case 'float':
+        return this.createFloatFilter(params);
+      case 'int-range':
+        return this.createIntRangeFilter(params);
+      case 'float-range':
+        return this.creatFloatRangeFilter(params);
+      case 'string':
+        return this.createStringFilter(params);
+    }
+
+    throw new Error(`never`);
   }
-}
 
-export class FieldContext {
-  readonly issues?: RemoteFormIssue[];
+  private createBooleanFilter(
+    params?: MaybeWrapped<Partial<BooleanFilterParams>>,
+  ): BooleanFilterState {
+    return new BooleanFilterState(this.field, params);
+  }
 
-  constructor(
-    readonly field: string,
-    readonly type: string,
-    readonly label: string,
-    issues: () => RemoteFormIssue[] | undefined,
-    readonly enumDefinition?: EnumDefinition,
-    readonly keys?: KeyNormalizeOption,
-  ) {
-    this.issues = $derived(issues());
+  private createDateTimeFilter(
+    params?: MaybeWrapped<Partial<DateTimeFilterParams>>,
+  ): DateTimeFilterState {
+    return new DateTimeFilterState(this.field, params);
+  }
+
+  private createDateTimeRangeFilter(
+    params?: MaybeWrapped<Partial<DateTimeRangeFilterParams>>,
+  ): DateTimeRangeFilterState {
+    return new DateTimeRangeFilterState(this.field, params);
+  }
+
+  private createEnumFilter(params?: MaybeWrapped<Partial<EnumFilterParams>>): EnumFilterState {
+    if (!this.enumDefinition) {
+      throw new Error(
+        `Cannot create enum filter for field '${this.field}', missing enum definition`,
+      );
+    }
+
+    return new EnumFilterState(this.field, this.enumDefinition, params);
+  }
+
+  private createFulltextFilter(
+    params?: MaybeWrapped<Partial<FulltextFilterParams>>,
+  ): FulltextFilterState {
+    return new FulltextFilterState(this.field, params);
+  }
+
+  private createIpFilter(params?: MaybeWrapped<Partial<IpFilterParams>>): IpFilterState {
+    return new IpFilterState(this.field, params);
+  }
+
+  private createKeyValueFilter(
+    params?: MaybeWrapped<Partial<KeyValueFilterParams>>,
+  ): KeyValueFilterState {
+    return new KeyValueFilterState(this.field, params, this.enumDefinition as any, this.keys);
+  }
+
+  private createIntFilter(params?: MaybeWrapped<Partial<NumericFilterParams>>): IntFilterState {
+    return new IntFilterState(this.field, params);
+  }
+
+  private createFloatFilter(params?: MaybeWrapped<Partial<NumericFilterParams>>): FloatFilterState {
+    return new FloatFilterState(this.field, params);
+  }
+
+  private createIntRangeFilter(
+    params?: MaybeWrapped<Partial<NumericRangeFilterParams>>,
+  ): IntRangeFilterState {
+    return new IntRangeFilterState(this.field, params, this.enumDefinition as any);
+  }
+
+  private creatFloatRangeFilter(
+    params?: MaybeWrapped<Partial<NumericRangeFilterParams>>,
+  ): FloatRangeFilterState {
+    return new FloatRangeFilterState(this.field, params, this.enumDefinition as any);
+  }
+
+  private createStringFilter(
+    params?: MaybeWrapped<Partial<StringFilterParams>>,
+  ): StringFilterState {
+    return new StringFilterState(this.field, params);
   }
 }
 
@@ -163,13 +266,10 @@ function getEntryTypes(): Map<string, EntryFilterContext> {
 function getFieldMappings(
   entry: EntryFilterContext,
   mappings: Record<string, Mapping>,
-): [
-  fields: Map<string, FieldDefinitionContext>,
-  groups: Map<string | null, FieldDefinitionContext[]>,
-] {
+): [fields: Map<string, FieldContext>, groups: Map<string | null, FieldContext[]>] {
   const { data = {}, context = {}, task: _, '@timestamp': __, ...meta } = mappings;
-  const fields: Map<string, FieldDefinitionContext> = new Map();
-  const groups: Map<string | null, FieldDefinitionContext[]> = new Map();
+  const fields: Map<string, FieldContext> = new Map();
+  const groups: Map<string | null, FieldContext[]> = new Map();
   const dataMappings = getGroupMappings(entry, (data as any)?.properties, 'data.');
   const metaMappings = getGroupMappings(entry, meta);
   const contextMappings = getGroupMappings(entry, (context as any)?.properties, 'context.');
@@ -198,8 +298,8 @@ function getGroupMappings(
   mappings: Record<string, Mapping>,
   fieldPrefix: string = '',
   labelPrefix: string = '',
-): FieldDefinitionContext[] {
-  const group: FieldDefinitionContext[] = [];
+): FieldContext[] {
+  const group: FieldContext[] = [];
 
   for (const [field, mapping] of Object.entries(mappings)) {
     const label = mapping.ui?.label ?? humanize(field);
@@ -217,7 +317,7 @@ function getGroupMappings(
       console.error('Invalid entry mapping, missing type', entry, field, mapping);
     } else {
       group.push(
-        new FieldDefinitionContext(
+        new FieldContext(
           `${fieldPrefix}${field}`,
           mapping.type,
           `${labelPrefix}${label}`,
@@ -239,35 +339,25 @@ function humanize(field: string): string {
     .replace(/^./, (c) => c.toUpperCase());
 }
 
-export type FilterDefinition<Filter extends SingleFilter> = {
+export type FilterDefinition<Type extends SingleFilter['type'] = SingleFilter['type']> = {
+  type: Type;
   label?: string;
-  type: Filter['type'];
-  defaults?: Filter extends { params: infer Params } ? Partial<Params> : never;
 };
 
-const filterDefinitions: Record<string, FilterDefinition<SingleFilter>[]> = {
-  boolean: [{ type: 'boolean', defaults: { value: false } }],
-  'float|double': [
-    { type: 'float', defaults: { operator: 'eq' } },
-    { type: 'float-range', label: 'between' },
-  ],
-  date: [
-    { type: 'datetime', defaults: { operator: 'eq' } },
-    { type: 'datetime-range', label: 'between' },
-  ],
-  flattened: [{ type: 'key-value', defaults: { operator: 'exists' } }],
-  'flattened+enum': [{ type: 'key-value', defaults: { operator: 'exists' } }],
-  'integer|short|long|byte': [
-    { type: 'int', defaults: { operator: 'eq' } },
-    { type: 'int-range', label: 'between' },
-  ],
+const filterDefinitions: Record<string, FilterDefinition[]> = {
+  boolean: [{ type: 'boolean' }],
+  'float|double': [{ type: 'float' }, { type: 'float-range', label: 'between' }],
+  date: [{ type: 'datetime' }, { type: 'datetime-range', label: 'between' }],
+  flattened: [{ type: 'key-value' }],
+  'flattened+enum': [{ type: 'key-value' }],
+  'integer|short|long|byte': [{ type: 'int' }, { type: 'int-range', label: 'between' }],
   'integer+enum|short+enum|long+enum|byte+enum': [
-    { type: 'enum', defaults: { operator: 'eq', values: [] } },
+    { type: 'enum' },
     { type: 'int-range', label: 'between' },
   ],
   ip: [{ type: 'ip' }],
-  keyword: [{ type: 'string', defaults: { operator: 'eq' } }],
-  'keyword+enum': [{ type: 'enum', defaults: { operator: 'eq', values: [] } }],
+  keyword: [{ type: 'string' }],
+  'keyword+enum': [{ type: 'enum' }],
   text: [{ type: 'fulltext' }],
 };
 

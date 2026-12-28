@@ -60,7 +60,7 @@
   }
 </script>
 
-<div class="flex flex-col items-stretch gap-1 pt-4">
+<div class="flex flex-col items-stretch gap-1 pt-1">
   <strong class="pt-px text-center text-xs">{label}</strong>
   <div
     {id}
