@@ -3,7 +3,7 @@ import { getBackendConfigs } from '#lib/server/backend.ts';
 import { resolve } from '$app/paths';
 import type { PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ locals, url }) => {
+export const load: PageServerLoad = async ({ locals, url, cookies }) => {
   const backend = url.searchParams.get('backend');
 
   if (backend && locals.session?.backends.has(backend)) {
@@ -18,5 +18,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
     .filter(({ id }) => !locals.session?.backends.has(id))
     .map(({ id, name }) => ({ value: id, label: name }));
 
-  return { existingSessions, options };
+  const lastBackend = cookies.get('last-backend');
+
+  return { existingSessions, options, lastBackend };
 };

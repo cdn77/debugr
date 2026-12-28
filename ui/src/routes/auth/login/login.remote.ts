@@ -19,6 +19,14 @@ export const login = form(
       invalid('Invalid credentials');
     }
 
+    cookies.set('last-backend', params.backend, {
+      httpOnly: true,
+      sameSite: 'strict',
+      priority: 'high',
+      secure: false,
+      maxAge: 604800,
+    });
+
     redirect(
       303,
       url.searchParams.get('ref') ??

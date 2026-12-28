@@ -54,7 +54,7 @@
       <h1 class="text-center text-3xl font-bold">{title}</h1>
       <Field.Field>
         <Field.Label for="backend">Backend:</Field.Label>
-        <Select.Root id="backend" {...login.fields.backend.as('select')}>
+        <Select.Root id="backend" {...login.fields.backend.as('select', data.lastBackend)}>
           {#each data.options as { value, label } (value)}
             {#if !backend || value === backend}
               <Select.Option {value}>{label}</Select.Option>
