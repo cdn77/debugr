@@ -16,10 +16,10 @@ export class ElasticIndex<
     private readonly client: ElasticClient,
     private readonly version: PromiseLike<SemVer>,
     private readonly transformer: ElasticTransformerPlugin<T, DataMapping>,
-    private readonly indexName: string,
+    private readonly getIndexName: () => string,
     private readonly contextMapping: ContextMapping,
   ) {
-    this.indexCheck = lazy(this.ensureIndexExists);
+    this.indexCheck = lazy(this.getIndexName, this.ensureIndexExists);
   }
 
   async put(
@@ -31,7 +31,7 @@ export class ElasticIndex<
     await this.indexCheck;
 
     await this.client.index({
-      index: this.indexName,
+      index: this.getIndexName(),
       document: {
         '@timestamp': entry.ts.getTime(),
         task,
@@ -43,7 +43,7 @@ export class ElasticIndex<
     });
   }
 
-  private readonly ensureIndexExists = async (): Promise<void> => {
+  private readonly ensureIndexExists = async (index: string): Promise<void> => {
     const version = await this.version;
     const mode: estypes.IndicesIndexSettings = version.gte('8.17') ? { mode: 'logsdb' } : {};
     const mapping: estypes.IndicesIndexSettings = version.gte('9.0')
@@ -54,7 +54,7 @@ export class ElasticIndex<
 
     try {
       await this.client.indices.create({
-        index: this.indexName,
+        index,
         settings: {
           ...mode,
           ...mapping,

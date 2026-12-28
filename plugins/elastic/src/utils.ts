@@ -27,13 +27,34 @@ export function proxyFromParent<T extends Record<string, any>>(parent: Partial<T
   });
 }
 
-export function lazy<T>(get: () => Promise<T>): PromiseLike<T> {
-  let value: Promise<T>;
+type LazyState<T, P> = {
+  value: Promise<T>;
+  param: P;
+};
+
+export function lazy<T>(compute: () => Promise<T>): PromiseLike<T>;
+export function lazy<T, P>(getParam: () => P, compute: (param: P) => Promise<T>): PromiseLike<T>;
+export function lazy<T, P>(
+  computeOrGetParam: (() => Promise<T>) | (() => P),
+  maybeCompute?: (param: P) => Promise<T>,
+): PromiseLike<T> {
+  const [getParam, compute] = maybeCompute
+    ? [computeOrGetParam as () => P, maybeCompute]
+    : [undefined, computeOrGetParam as () => Promise<T>];
+  let state: LazyState<T, P>;
 
   return {
     async then<R>(fn: (v: T) => Promise<R> | R): Promise<R> {
-      value ??= get();
-      return fn(await value);
+      const param = getParam?.() as P;
+
+      if (!state || state.param !== param) {
+        state = {
+          value: compute(param),
+          param,
+        };
+      }
+
+      return fn(await state.value);
     },
   };
 }

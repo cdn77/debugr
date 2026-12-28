@@ -50,7 +50,7 @@ export class ElasticHandler<ContextMapping extends ElasticMapping>
       this.client,
       this.version,
       new GenericElasticTransformer(),
-      this.formatIndex('generic'),
+      () => this.formatIndex('generic'),
       context?.mapping ?? ({} as ContextMapping),
     );
     this.context = context;
@@ -106,7 +106,7 @@ export class ElasticHandler<ContextMapping extends ElasticMapping>
       this.client,
       this.version,
       transformer,
-      this.formatIndex(type),
+      () => this.formatIndex(type),
       this.context?.mapping ?? ({} as ContextMapping),
     );
 
