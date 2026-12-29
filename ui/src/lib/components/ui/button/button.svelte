@@ -1,4 +1,5 @@
 <script lang="ts" module>
+  import type { Snippet } from 'svelte';
   import type { HTMLAnchorAttributes, HTMLButtonAttributes } from 'svelte/elements';
   import { type VariantProps, tv } from 'tailwind-variants';
   import { cn, type WithElementRef } from '#lib/utils.js';
@@ -43,10 +44,13 @@
     WithElementRef<HTMLAnchorAttributes> & {
       variant?: ButtonVariant;
       size?: ButtonSize;
+      tooltip?: Snippet | string;
     };
 </script>
 
 <script lang="ts">
+  import * as Tooltip from '#lib/components/ui/tooltip/index.ts';
+
   let {
     class: className,
     variant = 'default',
@@ -55,33 +59,55 @@
     href = undefined,
     type = 'button',
     disabled,
+    tooltip,
     children,
     ...restProps
   }: ButtonProps = $props();
 </script>
 
-{#if href}
-  <a
-    bind:this={ref}
-    data-slot="button"
-    class={cn(buttonVariants({ variant, size }), className)}
-    href={disabled ? undefined : href}
-    aria-disabled={disabled}
-    role={disabled ? 'link' : undefined}
-    tabindex={disabled ? -1 : undefined}
-    {...restProps}
-  >
-    {@render children?.()}
-  </a>
+{#if tooltip !== undefined && tooltip !== ''}
+  <Tooltip.Root disableCloseOnTriggerClick>
+    <Tooltip.Trigger {...restProps as any}>
+      {#snippet child({ props })}
+        {@render button(props)}
+      {/snippet}
+    </Tooltip.Trigger>
+    <Tooltip.Content>
+      {#if typeof tooltip === 'string'}
+        {tooltip}
+      {:else}
+        {@render tooltip()}
+      {/if}
+    </Tooltip.Content>
+  </Tooltip.Root>
 {:else}
-  <button
-    bind:this={ref}
-    data-slot="button"
-    class={cn(buttonVariants({ variant, size }), className)}
-    {type}
-    {disabled}
-    {...restProps}
-  >
-    {@render children?.()}
-  </button>
+  {@render button(restProps)}
 {/if}
+
+{#snippet button(props: Record<string, unknown> = {})}
+  {#if href}
+    <a
+      bind:this={ref}
+      data-slot="button"
+      class={cn(buttonVariants({ variant, size }), className)}
+      href={disabled ? undefined : href}
+      aria-disabled={disabled}
+      role={disabled ? 'link' : undefined}
+      tabindex={disabled ? -1 : undefined}
+      {...props}
+    >
+      {@render children?.()}
+    </a>
+  {:else}
+    <button
+      bind:this={ref}
+      data-slot="button"
+      class={cn(buttonVariants({ variant, size }), className)}
+      {type}
+      {disabled}
+      {...props}
+    >
+      {@render children?.()}
+    </button>
+  {/if}
+{/snippet}

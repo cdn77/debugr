@@ -11,6 +11,7 @@
 </script>
 
 <script lang="ts" generics="T extends number | undefined">
+  import { invalidClasses } from '#lib/components/search/index.ts';
   import * as InputGroup from '#lib/components/ui/input-group/index.ts';
   import * as Select from '#lib/components/ui/select/index.ts';
   import { cn } from '#lib/utils.ts';
@@ -24,7 +25,13 @@
 {#if field instanceof SingleSelectFieldState}
   <Select.Root type="single" items={field.items} bind:value={field.selection}>
     <Select.Trigger class={cn(selectClasses, className)} {...field.props}>
-      {@render input()}
+      <InputGroup.Input
+        type="number"
+        {id}
+        bind:value={field.input}
+        onblur={field.props.onblur}
+        class={cn(invalidReset, 'w-16 text-end')}
+      />
     </Select.Trigger>
     <Select.Content class="min-w-max">
       {#each field.items as item (item.value)}
@@ -33,15 +40,11 @@
     </Select.Content>
   </Select.Root>
 {:else}
-  {@render input()}
-{/if}
-
-{#snippet input()}
   <InputGroup.Input
-    type="number"
     {id}
+    type="number"
     bind:value={field.input}
-    onblur={field.props.onblur}
-    class={cn(invalidReset, 'w-16 text-end')}
+    {...field.props}
+    class={cn(invalidClasses, 'w-16 text-end')}
   />
-{/snippet}
+{/if}

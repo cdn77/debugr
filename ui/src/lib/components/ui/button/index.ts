@@ -15,3 +15,5 @@ export {
   type ButtonSize,
   type ButtonVariant,
 };
+
+export { default as PageLink, type PageLinkProps } from './page-link.svelte';

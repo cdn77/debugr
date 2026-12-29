@@ -91,13 +91,13 @@
       field={filter.params.operator}
       class="order-first"
     />
-    {#if filter.params.operator.value === 'regexp'}
+    {#if filter.params.operator.input === 'regexp'}
       <InputGroup.Addon>
         <code>/^(</code>
       </InputGroup.Addon>
     {/if}
     <StringField id={`${id}__value`} field={filter.params.value} />
-    {#if filter.params.operator.value === 'regexp'}
+    {#if filter.params.operator.input === 'regexp'}
       <InputGroup.Addon align="inline-end">
         <code>)$/</code>
       </InputGroup.Addon>
@@ -105,7 +105,7 @@
     <StringFieldFlags
       id={`${id}__flags`}
       flags={filter.params.flags}
-      showFlags={filter.params.operator.value === 'regexp'}
+      showFlags={filter.params.operator.input === 'regexp'}
       caseInsensitive={filter.params.caseInsensitive}
       class="rounded-none"
     />

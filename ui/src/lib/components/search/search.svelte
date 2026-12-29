@@ -40,12 +40,12 @@
     <Button type="submit" size="lg">Search</Button>
   </div>
 
-  <div class="grid grid-cols-[max-content_1fr] items-start gap-x-4 gap-y-2 px-2">
-    <div>
-      <LogicOperatorSwitch field={search.operator} class={[search.entries.size < 2 && 'hidden']} />
+  <div class="flex items-start gap-x-4 gap-y-2 px-2">
+    <div class={['w-max', search.entries.size < 2 && 'hidden']}>
+      <LogicOperatorSwitch field={search.operator} />
     </div>
 
-    <div class="grid grid-cols-[max-content_max-content_1fr] items-center gap-x-4 gap-y-2">
+    <div class="grid grow grid-cols-[max-content_max-content_1fr] items-center gap-x-4 gap-y-2">
       {#each search.entries as [entryType, filter] (entryType)}
         <EntrySearch
           {entryType}

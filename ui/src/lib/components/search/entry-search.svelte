@@ -32,7 +32,7 @@
   <div class="flex h-7 items-center">
     <LogicOperatorSwitch field={search.operator} class={[search.filters.size < 2 && 'hidden']} />
   </div>
-  <div class="flex grow flex-wrap items-center gap-x-2 gap-y-6">
+  <div class="flex grow flex-wrap items-start gap-x-2 gap-y-6">
     {#each search.filters as filter, i (`${i}.${filter.type}`)}
       <FilterComponent {filter} class="w-auto grow-0" onremove={() => remove(filter)} />
     {/each}

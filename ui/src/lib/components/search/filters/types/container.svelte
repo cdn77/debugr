@@ -28,19 +28,17 @@
   }: FilterContainerProps = $props();
 </script>
 
-<InputGroup.Root {id} class={cn(className)}>
-  {#if context}
-    <InputGroup.Addon align="inline-start" class="pr-2">
-      <InputGroup.Text class="text-nowrap">{context.label}</InputGroup.Text>
-    </InputGroup.Addon>
-  {/if}
-  {@render children?.({ id })}
-  {@render addon?.()}
-  <div
-    class="absolute top-full left-0 flex w-max max-w-sm min-w-full flex-col gap-1 py-1 text-xs text-destructive"
-  >
-    {#each errors as error}
-      <p>{error.message}</p>
-    {/each}
-  </div>
-</InputGroup.Root>
+<div class="flex flex-col items-start gap-1">
+  <InputGroup.Root {id} class={cn(className)}>
+    {#if context}
+      <InputGroup.Addon align="inline-start" class="pr-2">
+        <InputGroup.Text class="text-nowrap">{context.label}</InputGroup.Text>
+      </InputGroup.Addon>
+    {/if}
+    {@render children?.({ id })}
+    {@render addon?.()}
+  </InputGroup.Root>
+  {#each errors as error}
+    <p class="text-xs text-destructive">{error.message}</p>
+  {/each}
+</div>

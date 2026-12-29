@@ -1,14 +1,14 @@
 import { AsyncLocalStorage } from 'async_hooks';
 import { inspect } from 'node:util';
 
-type LogEntry = {
+export type LogEntry = {
   message: any;
   stack?: string;
 };
 
 const storage: AsyncLocalStorage<LogEntry[]> = new AsyncLocalStorage();
 
-export async function withLogger<R>(cb: () => R): Promise<R> {
+async function run<R>(cb: () => R): Promise<R> {
   return storage.run([], async () => {
     try {
       return await cb();
@@ -19,11 +19,13 @@ export async function withLogger<R>(cb: () => R): Promise<R> {
   });
 }
 
-function flush(): void {
+function dump(): LogEntry[] {
   const store = storage.getStore() ?? [];
-  const entries = store.splice(0, store.length);
+  return store.splice(0, store.length);
+}
 
-  for (const entry of entries) {
+function flush(): void {
+  for (const entry of dump()) {
     console.log(
       typeof entry.message === 'string'
         ? entry.message
@@ -41,3 +43,5 @@ export function log(message: any, stack?: string): void {
 }
 
 log.flush = flush;
+log.dump = dump;
+log.run = run;

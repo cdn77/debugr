@@ -5,10 +5,12 @@
   import type { KeyValueFilter, KeyValueFilterParams } from '#lib/common/search.ts';
   import {
     BooleanFieldState,
+    refine,
     type FieldError,
     type MaybeWrapped,
     normalizeEnumOptions,
     SingleSelectFieldState,
+    string,
     StringFieldState,
     unwrap,
   } from '../../fields/index.ts';
@@ -50,13 +52,20 @@
             : (key) => key;
 
       const keyItems = enumDef ? normalizeEnumOptions(enumDef) : undefined;
+      const valueMapper = refine(string(), (value) => {
+        if (this.params.operator.input !== 'exists' && !value?.length) {
+          throw new Error('Please enter a value');
+        }
+
+        return value;
+      });
 
       this.params = {
         key: keyItems
           ? new SingleSelectFieldState(keyItems, undefined, undefined, () => init?.key)
           : StringFieldState.required(() => init?.key),
         operator: new KeyValOperatorFieldState(() => init?.operator ?? 'exists'),
-        value: StringFieldState.optional(() => init?.value),
+        value: new StringFieldState(valueMapper, () => init?.value),
         flags: StringFieldState.optional(() => init?.flags),
         caseInsensitive: new BooleanFieldState(() => init?.caseInsensitive),
       };
@@ -90,6 +99,7 @@
       return validateAll(
         this.params.key,
         this.params.operator,
+        this.params.value,
         this.params.flags,
         this.params.caseInsensitive,
       );
@@ -112,31 +122,31 @@
       id={`${id}__key`}
       field={filter.params.key}
       class="order-first"
-      placeholder="key..."
+      placeholder="name..."
     />
     <KeyValOperatorPicker
       id={`${id}__operator`}
       field={filter.params.operator}
       class="order-first"
     />
-    {#if filter.params.operator.value === 'regexp'}
+    {#if filter.params.operator.input === 'regexp'}
       <InputGroup.Addon>
         <code>/^(</code>
       </InputGroup.Addon>
     {/if}
-    {#if filter.params.operator.value !== 'exists'}
+    {#if filter.params.operator.input !== 'exists'}
       <StringField id={`${id}__value`} field={filter.params.value} placeholder="value..." />
     {/if}
-    {#if filter.params.operator.value === 'regexp'}
+    {#if filter.params.operator.input === 'regexp'}
       <InputGroup.Addon align="inline-end">
         <code>)$/</code>
       </InputGroup.Addon>
     {/if}
-    {#if filter.params.operator.value !== 'exists'}
+    {#if filter.params.operator.input !== 'exists'}
       <StringFieldFlags
         id={`${id}__flags`}
         flags={filter.params.flags}
-        showFlags={filter.params.operator.value === 'regexp'}
+        showFlags={filter.params.operator.input === 'regexp'}
         caseInsensitive={filter.params.caseInsensitive}
         class="rounded-none"
       />

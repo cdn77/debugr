@@ -2,7 +2,11 @@
   import ArrowRightIcon from '@lucide/svelte/icons/arrow-right';
   import type { SearchFilter } from '#lib/common/search.ts';
   import { Search } from '#lib/components/search/index.ts';
+  import { str } from '#lib/components/task/content/utils.ts';
   import { TaskReport } from '#lib/components/task/index.ts';
+  import { PageLink } from '#lib/components/ui/button/index.ts';
+  import * as Collapsible from '#lib/components/ui/collapsible/index.ts';
+  import { DataView } from '#lib/components/ui/data-view/index.ts';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
 
@@ -11,7 +15,6 @@
 
   async function onsubmit(filter: SearchFilter): Promise<void> {
     submitting = true;
-    console.log('submit', filter);
     await goto(`?q=${encodeURIComponent(JSON.stringify(filter))}`);
     submitting = false;
   }
@@ -33,21 +36,45 @@
 
   {#if submitting}
     <h3 class="px-1 text-muted-foreground">Loading...</h3>
+  {:else if data.error}
+    <h3 class="px-1 text-destructive">An internal error was encountered during search:</h3>
+
+    <div class="flex flex-col">
+      {#each data.error as err}
+        <div class="py-4 not-first:border-t">
+          {#if typeof err.message === 'string'}
+            <p class={err.stack && 'text-destructive'}>{err.message}</p>
+          {:else}
+            <DataView data={err.message} />
+          {/if}
+          {#if err.stack}
+            <Collapsible.Root>
+              <Collapsible.Trigger class="text-sm text-muted-foreground">
+                Stack trace <Collapsible.Icon />
+              </Collapsible.Trigger>
+              <Collapsible.Content
+                class="py-1 pl-2 text-xs whitespace-pre-line text-gray-500 dark:text-gray-400"
+              >
+                {str(err.stack, '\n\n')}
+              </Collapsible.Content>
+            </Collapsible.Root>
+          {/if}
+        </div>
+      {/each}
+    </div>
   {:else if data.tasks}
-    {#if data.error}
-      <h3 class="px-1 text-destructive">
-        An error was encountered during search, please see console output.
-      </h3>
-    {:else}
-      <h3 class="px-1">
+    <div class="flex items-center gap-2 px-1">
+      <h3>
         {data.tasks.length} result{data.tasks.length !== 1 ? 's' : ''}
       </h3>
-    {/if}
+      <PageLink>Click to copy a link to this result</PageLink>
+    </div>
+
     <div class="grid grid-cols-[1fr_min-content] gap-x-4 gap-y-8">
       {#each data.tasks as { taskId, entries }, i (taskId ?? i)}
         {#if taskId !== undefined}
           <a
-            href={resolve('/(authenticated)/[backend]/task/[id]', {
+            href={resolve('/(authenticated)/[backend]/task/[id]?from=search', {
               backend: params.backend,
               id: taskId,
             })}
