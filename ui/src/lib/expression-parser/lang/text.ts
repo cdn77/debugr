@@ -4,8 +4,8 @@ import type { ExpressionParser } from './expression.ts';
 
 export class TextParser {
   private readonly tokenizer = new Tokenizer(
-    ['openBracket', /\{/],
-    ['closeBracket', /\}/],
+    ['openingBrace', /\{/],
+    ['closingBrace', /\}/],
     ['text', /[^{}]+/],
   );
 
@@ -18,10 +18,10 @@ export class TextParser {
     const chunks: string[] = [];
 
     for (let token = this.tokenizer.next(ctx); token; token = this.tokenizer.next(ctx)) {
-      if (token.kind === 'openBracket') {
-        chunks.push(this.expressionParser.parse(ctx));
-        this.tokenizer.require(ctx, { kind: 'closeBracket' });
-      } else if (token.kind === 'closeBracket') {
+      if (token.kind === 'openingBrace') {
+        chunks.push(this.parseExpression(ctx));
+        this.tokenizer.require(ctx, { kind: 'closingBrace' });
+      } else if (token.kind === 'closingBrace') {
         throw new Error(`Unexpected ${token.kind}`);
       } else {
         chunks.push(token.value);
@@ -29,5 +29,17 @@ export class TextParser {
     }
 
     return chunks.join('');
+  }
+
+  private parseExpression(ctx: ParsingContext): string {
+    const value = this.expressionParser.parse(ctx);
+
+    if (value === undefined) {
+      return 'undefined';
+    } else if (typeof value === 'string') {
+      return value;
+    } else {
+      return JSON.stringify(value);
+    }
   }
 }

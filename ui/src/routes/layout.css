@@ -2,6 +2,7 @@
 @import 'tw-animate-css';
 @import 'shadcn-svelte/tailwind.css';
 @import '@fontsource-variable/inter';
+@import './typeset.css';
 
 @custom-variant dark (&:is(.dark *));
 
@@ -137,4 +138,13 @@
     -webkit-appearance: none;
     appearance: none;
   }
+}
+
+.typeset-custom {
+  --typeset-font-body: var(--font-inter);
+  --typeset-font-heading: var(--font-inter);
+  --typeset-font-mono: var(--font-mono);
+  --typeset-size: 14px;
+  --typeset-leading: 1.6;
+  --typeset-flow: 1em;
 }

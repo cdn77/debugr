@@ -6,7 +6,7 @@ import { form, getRequestEvent } from '$app/server';
 
 export const login = form(
   z.object({
-    backend: z.string().nonempty(),
+    backend: z.string().nonempty({ error: 'Please select a backend' }),
     login: z.string().nonempty({ error: 'Please provide your username' }),
     password: z.string().nonempty({ error: 'Please provide your password' }),
   }),

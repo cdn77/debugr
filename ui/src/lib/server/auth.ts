@@ -61,7 +61,7 @@ function requireSessionAt(url: URL, backendId?: string): UserSession | BackendSe
   const { locals } = getRequestEvent();
 
   if (!locals.session) {
-    redirectToLogin(url, backendId);
+    redirectToLogin(url);
   }
 
   if (backendId === undefined) {
@@ -71,7 +71,7 @@ function requireSessionAt(url: URL, backendId?: string): UserSession | BackendSe
   const session = locals.session?.backends.get(backendId);
 
   if (!session) {
-    redirectToLogin(url, backendId);
+    redirectToLogin(url);
   }
 
   return session;
@@ -79,12 +79,8 @@ function requireSessionAt(url: URL, backendId?: string): UserSession | BackendSe
 
 requireSession.at = requireSessionAt;
 
-function redirectToLogin(url: URL, backendId?: string): never {
+function redirectToLogin(url: URL): never {
   const params = new URLSearchParams();
-
-  if (backendId !== undefined) {
-    params.set('backend', backendId);
-  }
 
   if (url.pathname !== '/' || url.search.length) {
     params.set('ref', url.pathname + url.search);

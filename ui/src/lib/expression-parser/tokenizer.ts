@@ -1,4 +1,10 @@
-import type { MatchingToken, ParsingContext, Token, TokenGuard } from './types.ts';
+import type {
+  MatchingToken,
+  NonMatchingToken,
+  ParsingContext,
+  Token,
+  TokenGuard,
+} from './types.ts';
 
 export class Tokenizer<Kind extends string> {
   private readonly pattern: RegExp;
@@ -56,10 +62,29 @@ export class Tokenizer<Kind extends string> {
     return undefined;
   }
 
+  nextUnless<Guards extends [TokenGuard<Kind>, ...TokenGuard<Kind>[]]>(
+    ctx: ParsingContext,
+    ...guards: Guards
+  ): NonMatchingToken<Kind, Guards> | undefined {
+    const token = this.peek(ctx);
+
+    if (!token || this.check(token, ...guards)) {
+      return undefined;
+    }
+
+    ctx.lastIndex += token.value.length;
+    return token as NonMatchingToken<Kind, Guards>;
+  }
+
   skip(ctx: ParsingContext, ...guards: [TokenGuard<Kind>, ...TokenGuard<Kind>[]]): void {
     for (let token = this.peek(ctx); this.check(token, ...guards); token = this.peek(ctx)) {
       ctx.lastIndex += token.value.length;
     }
+  }
+
+  // just a helper to get a type-safe token guard
+  guard<Guards extends [TokenGuard<Kind>, ...TokenGuard<Kind>[]]>(...guards: Guards): Guards {
+    return guards;
   }
 
   private match(ctx: ParsingContext): RegExpExecArray | undefined {

@@ -1,6 +1,6 @@
 <script module lang="ts">
   import type { ErrorRenderOptions } from '#lib/common/config.ts';
-  import { resolvePath } from './utils.ts';
+  import { resolvePath } from '#lib/expression-parser/index.ts';
 
   export type ErrorBlockProps = Omit<ErrorRenderOptions, 'type'> & {
     data?: unknown;

@@ -9,7 +9,7 @@
 <script lang="ts">
   import * as Collapsible from '#lib/components/ui/collapsible/index.ts';
   import { DataView } from '#lib/components/ui/data-view/index.ts';
-  import { resolvePath } from './utils.ts';
+  import { resolvePath } from '#lib/expression-parser/index.ts';
 
   let { title, expand, properties, data: src }: DataBlockProps = $props();
   let data = $derived(

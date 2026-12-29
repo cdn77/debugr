@@ -49,6 +49,12 @@ const textRenderOptionsSchema = z.object({
 });
 export type TextRenderOptions = z.infer<typeof textRenderOptionsSchema>;
 
+const htmlRenderOptionsSchema = z.object({
+  type: z.literal('html'),
+  content: z.string(),
+});
+export type HtmlRenderOptions = z.infer<typeof htmlRenderOptionsSchema>;
+
 const dataRenderOptionsSchema = z.object({
   type: z.literal('data'),
   title: z.optional(z.string()),
@@ -69,6 +75,7 @@ export type ErrorRenderOptions = z.infer<typeof errorRenderOptionsSchema>;
 
 const renderOptionsSchema = z.discriminatedUnion('type', [
   textRenderOptionsSchema,
+  htmlRenderOptionsSchema,
   dataRenderOptionsSchema,
   errorRenderOptionsSchema,
 ]);

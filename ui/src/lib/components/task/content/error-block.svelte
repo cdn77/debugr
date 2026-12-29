@@ -1,8 +1,11 @@
 <script module lang="ts">
+  import type { Snippet } from 'svelte';
+
   export type ErrorBlockProps = {
     message?: string[] | string | null;
     stack?: string[] | string | null;
     code?: string[] | string | null;
+    children?: Snippet;
   };
 </script>
 
@@ -11,13 +14,13 @@
   import { InlineDataView } from '#lib/components/ui/data-view/index.ts';
   import { str } from './utils.ts';
 
-  let { message, stack, code }: ErrorBlockProps = $props();
+  let { message, stack, code, children }: ErrorBlockProps = $props();
 </script>
 
 {#if stack?.length}
   <Collapsible.Root>
     <Collapsible.Trigger>
-      {@render errorMsg(message)}
+      {@render errorMsg()}
       <Collapsible.Icon class="ml-1" />
     </Collapsible.Trigger>
     <Collapsible.Content
@@ -27,7 +30,7 @@
     </Collapsible.Content>
   </Collapsible.Root>
 {:else}
-  {@render errorMsg(message)}
+  {@render errorMsg()}
 {/if}
 
 {#if code?.length}
@@ -37,8 +40,12 @@
   </div>
 {/if}
 
-{#snippet errorMsg(message?: string[] | string | null)}
+{#snippet errorMsg()}
   <span class="whitespace-pre-line text-red-600">
-    {str(message ?? 'Unknown error', '\n')}
+    {#if children}
+      {@render children()}
+    {:else}
+      {str(message ?? 'Unknown error', '\n')}
+    {/if}
   </span>
 {/snippet}
