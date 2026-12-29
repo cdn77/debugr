@@ -14,6 +14,27 @@ declare global {
     // interface PageState {}
     // interface Platform {}
   }
+
+  type PasswordCredentialOptions = {
+    id: string;
+    name?: string | null;
+    password: string;
+    origin: string;
+    iconURL?: string | null;
+  };
+
+  class PasswordCredential extends Credential {
+    readonly iconURL?: string | null;
+    readonly name: string;
+    readonly password: string;
+
+    constructor(form: HTMLFormElement);
+    constructor(options: PasswordCredentialOptions);
+  }
+
+  interface Window {
+    PasswordCredential?: PasswordCredential;
+  }
 }
 
 export {};

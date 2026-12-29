@@ -5,10 +5,32 @@
   import { ModeSwitch } from '#lib/components/ui/mode-switch/index.ts';
   import * as Select from '#lib/components/ui/native-select/index.ts';
   import { resolve } from '$app/paths';
+  import type { RemoteFormEnhanceCallback } from '$app/server';
   import type { PageProps } from './$types';
   import { login } from './login.remote.ts';
 
   let { data }: PageProps = $props();
+  let disabled = $state(false);
+
+  const submit: RemoteFormEnhanceCallback = async (form) => {
+    disabled = true;
+
+    if (!(await form.submit())) {
+      disabled = false;
+      return;
+    }
+
+    if (!window.PasswordCredential) {
+      return;
+    }
+
+    try {
+      const credential = new PasswordCredential(form.element);
+      await navigator.credentials.store(credential);
+    } catch {
+      // noop
+    }
+  };
 </script>
 
 <ModeSwitch class="absolute top-2 right-2" />
@@ -41,12 +63,17 @@
 </div>
 
 {#snippet form(title: string)}
-  <form {...login}>
+  <form {...login.enhance(submit)}>
     <Field.Set class="w-72">
       <h1 class="text-center text-3xl font-bold">{title}</h1>
       <Field.Field>
         <Field.Label for="backend">Backend:</Field.Label>
-        <Select.Root id="backend" {...login.fields.backend.as('select', data.backend)}>
+        <Select.Root
+          id="backend"
+          autocomplete="on"
+          {disabled}
+          {...login.fields.backend.as('select', data.backend)}
+        >
           {#each data.options as { value, label } (value)}
             <Select.Option {value}>{label}</Select.Option>
           {/each}
@@ -57,14 +84,19 @@
       </Field.Field>
       <Field.Field>
         <Field.Label for="login">Login:</Field.Label>
-        <Input id="login" {...login.fields.login.as('text')} />
+        <Input id="login" autocomplete="username" {disabled} {...login.fields.login.as('text')} />
         {#each login.fields.login.issues() as issue}
           <Field.Error>{issue.message}</Field.Error>
         {/each}
       </Field.Field>
       <Field.Field>
         <Field.Label for="password">Password:</Field.Label>
-        <Input id="password" {...login.fields.password.as('password')} />
+        <Input
+          id="password"
+          autocomplete="current-password"
+          {disabled}
+          {...login.fields.password.as('password')}
+        />
         {#each login.fields.password.issues() as issue}
           <Field.Error>{issue.message}</Field.Error>
         {/each}
@@ -75,7 +107,7 @@
             <Field.Error>{issue.message}</Field.Error>
           {/if}
         {/each}
-        <Button type="submit">Login</Button>
+        <Button type="submit" {disabled}>Login</Button>
       </Field.Field>
     </Field.Set>
   </form>
