@@ -18,9 +18,11 @@ RUN pnpm --filter ui deploy --prod app
 
 FROM node:24-slim AS runtime
 
-WORKDIR /debugr
+RUN adduser --system --uid 1001 debugr
 
+WORKDIR /debugr
 COPY --from=build /debugr/app ./
+USER debugr
 ENV NODE_ENV=production
 EXPOSE 3000
 CMD ["node", "."]
