@@ -1,14 +1,10 @@
 import {
   createEntryMapping,
-  genericMapping,
-  graphqlRequestMapping,
-  httpRequestMapping,
-  httpResponseMapping,
-  sqlQueryMapping,
   type EnumDefinition,
   type KeyNormalizeOption,
 } from '@debugr/elastic-common';
 import { createContext } from 'svelte';
+import { builtinEntryTypes } from '#lib/common/builtins.ts';
 import type { EntryTypeDefinition, Mapping } from '#lib/common/config.ts';
 import type {
   BooleanFilterParams,
@@ -220,30 +216,6 @@ export class FieldContext {
     return new StringFilterState(this.field, params);
   }
 }
-
-/****** Built-in entry types ******/
-const builtinEntryTypes: Record<string, EntryTypeDefinition> = {
-  generic: {
-    label: 'Generic entry',
-    mappings: genericMapping,
-  },
-  'graphql.request': {
-    label: 'GraphQL request',
-    mappings: graphqlRequestMapping,
-  },
-  'http.request': {
-    label: 'HTTP request',
-    mappings: httpRequestMapping,
-  },
-  'http.response': {
-    label: 'HTTP response',
-    mappings: httpResponseMapping,
-  },
-  'sql.query': {
-    label: 'SQL query',
-    mappings: sqlQueryMapping,
-  },
-};
 
 function getEntryTypes(): Map<string, EntryFilterContext> {
   const backend = getCurrentBackend();

@@ -13,12 +13,14 @@
 
 <script lang="ts">
   import ChevronLeftIcon from '@lucide/svelte/icons/chevron-left';
-  import { TaskReport } from '#lib/components/task/index.ts';
+  import { ReportFilter, TaskReport, TaskReportFilters } from '#lib/components/task/index.ts';
   import { Button, PageLink } from '#lib/components/ui/button/index.ts';
+  import { track } from '#lib/utils.ts';
   import { page } from '$app/state';
   import type { PageProps } from './$types';
 
   let { data }: PageProps = $props();
+  let filter = $derived(track(new ReportFilter(), data.entries));
 </script>
 
 {#if data.entries.length}
@@ -45,7 +47,9 @@
     <PageLink size="icon-lg">Click to copy a link to this report</PageLink>
   </div>
 
-  <TaskReport entries={data.entries} />
+  <TaskReportFilters entries={data.entries} {filter} class="mb-10" />
+
+  <TaskReport entries={filter.apply(data.entries)} />
 {:else}
-  <p class="text-center text-xl font-bold text-destructive">Task not found</p>
+  <p class="py-8 text-center text-xl font-bold text-destructive">Task not found</p>
 {/if}

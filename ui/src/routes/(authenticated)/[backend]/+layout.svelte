@@ -14,7 +14,7 @@
 
 <div class="flex flex-col">
   <MainMenu />
-  <div class="p-4">
+  <div class="p-4 pb-16">
     {@render children()}
   </div>
 </div>

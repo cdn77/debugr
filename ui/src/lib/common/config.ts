@@ -1,17 +1,6 @@
 import type { ElasticMappingOptions } from '@debugr/elastic-common';
 import { z } from 'zod';
-import { LogLevel } from './types.ts';
-
-const builtinLevels: Record<string, LogLevel> = {
-  Internal: LogLevel.INTERNAL,
-  All: LogLevel.ALL,
-  Trace: LogLevel.TRACE,
-  Debug: LogLevel.DEBUG,
-  Info: LogLevel.INFO,
-  Warning: LogLevel.WARNING,
-  Error: LogLevel.ERROR,
-  Fatal: LogLevel.FATAL,
-};
+import { builtinLevels } from './builtins.ts';
 
 const mappingEnumSchema = z.union([
   z.array(z.string()).transform((values) => values.map((value) => ({ value, label: value }))),

@@ -89,8 +89,10 @@ export class EntryFilterState {
   ) {
     const state = $derived(unwrap(init));
     this.operator = new LogicOperatorFieldState(() => state?.operator ?? 'and');
-    this.filters = new SvelteSet(
-      state?.filters.map((f) => this.create((f as any).field, f.type, (f as any).params)),
+    this.filters = $derived(
+      new SvelteSet(
+        state?.filters.map((f) => this.create((f as any).field, f.type, (f as any).params)),
+      ),
     );
   }
 
