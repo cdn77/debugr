@@ -134,8 +134,11 @@ By default, the app will listen on `http://0.0.0.0:3000`. To adjust this, you ca
 variables:
 
 ```shell
-HOST=127.0.0.1 PORT=4000 node app
+HOST=127.0.0.1 PORT=4000 ORIGIN=http://localhost:4000 node app
 ```
+
+Typically, you'll need to set at least the `ORIGIN` variable, otherwise the app will fail with a 403
+Forbidden HTTP error on login.
 
 ### Docker
 
@@ -145,7 +148,11 @@ needing to deal with the build yourself.
 ```shell
 wget https://github.com/cdn77/debugr/raw/refs/heads/main/ui/Dockerfile
 docker build -t debugr-ui:latest
-docker run --rm -p 3000:3000 --mount type=bind,src=config.yml,dst=/debugr/config.yml,ro debugr-ui
+docker run -it --rm \
+  --mount type=bind,src=config.yml,dst=/debugr/config.yml,ro \
+  --env ORIGIN=http://localhost:3000 \
+  --publish 3000:3000 \
+  debugr-ui
 ```
 
 The container is built without a config file; to provide a config file to the app, you must mount it
@@ -153,6 +160,8 @@ inside the container at runtime using the `--mount` argument. With Docker, you c
 file directly as shown in the example above; Apple Containers currently cannot mount single files,
 so you need to put the file inside a directory and then mount the entire directory as `/debugr/etc`
 (so that the final path to the config inside the container is `/debugr/etc/config.yml`).
+
+The app also needs the `ORIGIN` environment variable to be set, same as in a bare-metal setup.
 
 ## License
 
