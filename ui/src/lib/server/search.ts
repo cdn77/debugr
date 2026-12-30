@@ -124,6 +124,7 @@ export const Query = {
       bool.must = expression;
     } else {
       bool.should = expression;
+      bool.minimum_should_match = 1;
     }
 
     return { bool };

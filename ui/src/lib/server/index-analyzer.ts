@@ -16,9 +16,40 @@ export class ElasticIndexAnalyzer {
   private lastResult?: AnalysisResult;
   private pendingResult?: Promise<AnalysisResult>;
 
+  /**
+   * Returns cardinalities for indexes of the selected entry types,
+   * normalized so that the smallest cardinality is 1.
+   */
   async getIndexCardinalities(client: Elastic, entryTypes: string[]): Promise<Map<string, number>> {
     const cardinalities = await this.getCurrentAnalysis(client);
-    return new Map(entryTypes.map((entryType) => [entryType, cardinalities.get(entryType) ?? 0]));
+    return this.filterAndNormalize(cardinalities, entryTypes);
+  }
+
+  private filterAndNormalize(
+    cardinalities: Map<string, number>,
+    entryTypes: string[],
+  ): Map<string, number> {
+    let smallestCardinality = Number.POSITIVE_INFINITY;
+
+    const filtered = Iterator.from(cardinalities)
+      .filter(([entryType, cardinality]) => {
+        if (cardinality < 1 || !entryTypes.includes(entryType)) {
+          return false;
+        }
+
+        if (cardinality < smallestCardinality) {
+          smallestCardinality = cardinality;
+        }
+
+        return true;
+      })
+      .toArray();
+
+    return new Map(
+      filtered.map(([entryType, cardinality]) => {
+        return [entryType, Math.ceil(cardinality / smallestCardinality)];
+      }),
+    );
   }
 
   private async getCurrentAnalysis(client: Elastic): Promise<Map<string, number>> {
@@ -30,8 +61,8 @@ export class ElasticIndexAnalyzer {
       }
     }
 
-    const result = await (this.pendingResult ??= this.analyse(client));
-    return result.cardinalities;
+    this.lastResult = await (this.pendingResult ??= this.analyse(client));
+    return this.lastResult.cardinalities;
   }
 
   private async analyse(client: Elastic): Promise<AnalysisResult> {

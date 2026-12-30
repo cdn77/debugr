@@ -8,7 +8,6 @@ import { entryFilterToQueryDSL, Filter } from './search.ts';
 export type SearchResult = {
   taskId?: string;
   entries: LogEntry[];
-  types?: Set<string>;
 };
 
 export class Elastic {
@@ -54,6 +53,12 @@ export class Elastic {
     return response.full_name ?? response.username;
   }
 
+  /**
+   * Returns a map of <entryType, cardinality>, with cardinality being
+   * the count of entries of that entry type in the last week.
+   * Only counts entries which have a task ID, because cardinalities
+   * are only used when searching for tasks.
+   */
   async getIndexCardinalities(): Promise<Map<string, number>> {
     this.assertNotDestroyed();
 
@@ -62,16 +67,14 @@ export class Elastic {
       { indices: estypes.AggregationsStringTermsAggregate }
     >({
       index: this.getIndex('*'),
+      allow_no_indices: true,
       size: 0,
       query: {
         bool: {
-          filter: {
-            range: {
-              '@timestamp': {
-                gte: Date.now() - 86_400_000,
-              },
-            },
-          },
+          filter: [
+            { range: { '@timestamp': { gte: Date.now() - 604_800_000 } } },
+            { exists: { field: 'task' } },
+          ],
         },
       },
       aggs: {
@@ -173,7 +176,7 @@ export class Elastic {
       const result = await this.searchEntries(
         filter.entryType,
         'desc',
-        100,
+        (tasks ? 2 * tasks.size : 100) * Math.min(3, cardinalities.get(filter.entryType) ?? 1),
         entryFilterToQueryDSL(
           filter,
           timeRange,
@@ -195,7 +198,7 @@ export class Elastic {
       entries.push(...result);
     }
 
-    return this.createSearchResult(entries, search.entries.length);
+    return this.createSearchResult(entries, tasks);
   }
 
   private async searchEntries(
@@ -209,6 +212,7 @@ export class Elastic {
 
     const result = await this.client.search({
       index: this.getIndex(entryType),
+      allow_no_indices: true,
       _source: true,
       query,
       size,
@@ -220,46 +224,45 @@ export class Elastic {
     return result.hits.hits.map(({ _index, _source }) => this.normalizeEntry(_index, _source));
   }
 
-  private createSearchResult(entries: LogEntry[], types?: number): SearchResult[] {
-    const map: Map<string, SearchResult> = new Map();
-    let results: SearchResult[] = [];
+  private createSearchResult(entries: LogEntry[], tasks?: Set<string>): SearchResult[] {
+    const taskResults: Map<string, SearchResult> = new Map(
+      tasks && [...tasks].map((taskId) => [taskId, { taskId, entries: [] }]),
+    );
+
+    const results: SearchResult[] = [...taskResults.values()];
 
     for (const entry of entries) {
       if (entry.task === undefined) {
         results.push({
           entries: [entry],
-          types: new Set([entry.type]),
         });
 
         continue;
       }
 
-      let result = map.get(entry.task);
+      let result = taskResults.get(entry.task);
 
-      if (!result) {
-        result = {
-          taskId: entry.task,
-          entries: [],
-          types: new Set(),
-        };
-
-        map.set(entry.task, result);
-        results.push(result);
+      if (result || tasks) {
+        result?.entries.push(entry);
+        continue;
       }
 
-      result.entries.push(entry);
-      result.types!.add(entry.type);
+      result = {
+        taskId: entry.task,
+        entries: [entry],
+      };
+
+      taskResults.set(entry.task, result);
+      results.push(result);
     }
 
-    if (types !== undefined) {
-      results = results.filter((result) => result.types!.size === types);
-    }
+    results.sort((a, b) => b.entries[0].timestamp.getTime() - a.entries[0].timestamp.getTime());
 
-    return results.map((result) => {
+    for (const result of results) {
       result.entries.sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime());
-      delete result.types;
-      return result;
-    });
+    }
+
+    return results;
   }
 
   private normalizeEntry(
