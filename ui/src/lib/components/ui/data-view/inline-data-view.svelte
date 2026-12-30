@@ -36,7 +36,7 @@
   {#if info.multiline}
     <Popover>
       <PopoverTrigger>
-        {@const [ob, comment, cb] = getMultilinePlaceholder(info)}
+        {let [ob, comment, cb] = $derived(getMultilinePlaceholder(info))}
         <Token kind="default">{ob}</Token>
         <Token kind="comment">{comment}</Token>
         <Token kind="default">{cb}</Token>

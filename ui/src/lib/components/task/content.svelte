@@ -32,7 +32,7 @@
 {:else if type === 'sql.query'}
   <SqlQuery {...rest} />
 {:else}
-  {@const blocks = backend.entryTypes[type]?.render}
+  {let blocks = $derived(backend.entryTypes[type]?.render)}
 
   {#if blocks?.length}
     <CustomEntry {blocks} {...rest} />

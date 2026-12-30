@@ -55,7 +55,7 @@
   {/if}
 
   {#if operations?.length}
-    {@const ops = arr(operations)}
+    {let ops = $derived(arr(operations))}
     <Meta values={{ [`Operation${ops.length > 1 ? 's' : ''}`]: ops.join(', ') }} />
   {/if}
 {/if}

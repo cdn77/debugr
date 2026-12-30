@@ -27,7 +27,7 @@
 
 <div
   class={cn(
-    'col-span-full grid grid-cols-subgrid items-baseline items-stretch overflow-hidden text-sm',
+    'col-span-full grid grid-cols-subgrid items-stretch overflow-hidden text-sm',
     className,
   )}
 >

@@ -4,7 +4,6 @@ import * as babel from 'prettier/plugins/babel';
 import * as estree from 'prettier/plugins/estree';
 import * as graphql from 'prettier/plugins/graphql';
 import * as html from 'prettier/plugins/html';
-// import * as meriyah from 'prettier/plugins/meriyah';
 import { format as prettier } from 'prettier/standalone';
 
 const builtinLangs = ['json', 'graphql', 'html'] as const satisfies BuiltInParserName[];

@@ -25,7 +25,7 @@
   <div class="shrink-0 grow-0 py-2 pl-1 text-end">
     <Time value={timestamp} {showDate} />
     {#if previousTimestamp}
-      {@const dt = timestamp.getTime() - previousTimestamp.getTime()}
+      {let dt = $derived(timestamp.getTime() - previousTimestamp.getTime())}
       <div class="text-xs text-gray-500 dark:text-gray-300">
         {#if dt > 1000}
           <strong>+{Math.round(dt / 100) / 10} s</strong>
