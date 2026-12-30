@@ -131,9 +131,7 @@ export async function authenticate(
 export async function logout(session: UserSession, cookies?: Cookies): Promise<void> {
   sessions.delete(session.id);
 
-  for (const backend of session.backends.values()) {
-    await backend.client.destroy();
-  }
+  await Promise.all(Iterator.from(session.backends.values()).map((b) => b.client.destroy()));
 
   if (cookies) {
     setSidCookie(cookies);
@@ -150,7 +148,7 @@ function setSidCookie(cookies: Cookies, session?: UserSession): void {
   });
 }
 
-setInterval(async () => {
+const cleanup = setInterval(async () => {
   const now = Date.now();
 
   for (const session of sessions.values()) {
@@ -159,3 +157,8 @@ setInterval(async () => {
     }
   }
 }, 5000);
+
+process.on('sveltekit:shutdown', async () => {
+  clearInterval(cleanup);
+  await Promise.all(Iterator.from(sessions.values()).map((session) => logout(session)));
+});

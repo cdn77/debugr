@@ -22,6 +22,6 @@ FROM node:24-slim AS runtime
 WORKDIR /debugr
 
 COPY --from=build /debugr/app ./
-ENV NODE_ENV=production PORT=4000
-EXPOSE 4000
+ENV NODE_ENV=production
+EXPOSE 3000
 CMD ["node", "."]

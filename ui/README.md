@@ -28,8 +28,8 @@ this repository. It is a [SvelteKit][sveltekit] application using the Node adapt
 
 ## Configuration
 
-The application reads a `config.yaaml` file from its working directory. A fully commented example is
-available at [`config.yml.example`][config-example].
+The application reads a `config.yml` file from `$PWD/etc/config.yml` or `$PWD/config.yml`. A fully
+commented example is available at [`config.yml.example`][config-example].
 
 ```yaml
 backends:
@@ -111,27 +111,48 @@ For the best experience, keep the UI configuration in sync with your application
 
 ## Running
 
-From the repository root (the app is not installable from npm):
+### Bare-metal
+
+The following will clone the app sources from GitHub, install dependencies, build the UI app along
+with its workspace dependencies, and finally pack the UI app with only its runtime dependencies into
+a single distributable folder called `app`. You can then upload this folder to your server and
+delete the rest.
 
 ```bash
-pnpm install
-
-# development server at https://localhost:5173 (self-signed certificate)
-pnpm --filter @debugr/ui dev
+git clone https://github.com/cdn77/debugr.git debugr
+cd debugr
+pnpm install --frozen-lockfile
+pnpm --filter ui... build
+pnpm --filter ui deploy --prod app
 ```
 
-For production:
+To run the app, simply run `node app`, with `app` being the path to the `app` folder produced by the
+previous step. Note that the app will look for `etc/config.yml` or `config.yml` relative to the
+current working directory at startup.
 
-```bash
-pnpm --filter @debugr/ui build
+By default, the app will listen on `http://0.0.0.0:3000`. To adjust this, you can use environment
+variables:
 
-cd ui
-node build
+```shell
+HOST=127.0.0.1 PORT=4000 node app
 ```
 
-The production server honors the usual Node adapter environment variables: `PORT` (default `3000`),
-`HOST` (default `0.0.0.0`) and `ORIGIN` (set when running behind a reverse proxy). It reads
-`config.yaaml` from the current working directory.
+### Docker
+
+The repository contains a simple working `Dockerfile` which you can use to run the app without
+needing to deal with the build yourself.
+
+```shell
+wget https://github.com/cdn77/debugr/raw/refs/heads/main/ui/Dockerfile
+docker build -t debugr-ui:latest
+docker run --rm -p 3000:3000 --mount type=bind,src=config.yml,dst=/debugr/config.yml,ro debugr-ui
+```
+
+The container is built without a config file; to provide a config file to the app, you must mount it
+inside the container at runtime using the `--mount` argument. With Docker, you can mount the config
+file directly as shown in the example above; Apple Containers currently cannot mount single files,
+so you need to put the file inside a directory and then mount the entire directory as `/debugr/etc`
+(so that the final path to the config inside the container is `/debugr/etc/config.yml`).
 
 ## License
 
