@@ -10,8 +10,18 @@ export async function getConfig(): Promise<Config> {
 }
 
 async function loadConfig(): Promise<Config> {
-  const configPath = resolve('./config.yml');
-  const content = await readFile(configPath, 'utf-8');
-  const data = parse(content);
-  return configSchema.parse(data);
+  for (const candidate of ['./etc/config.yml', './config.yml']) {
+    try {
+      const configPath = resolve(candidate);
+      const content = await readFile(configPath, 'utf-8');
+      const data = parse(content);
+      return configSchema.parse(data);
+    } catch (e: any) {
+      if (e.code !== 'ENOENT') {
+        throw e;
+      }
+    }
+  }
+
+  throw new Error('No config file found');
 }

@@ -1,10 +1,5 @@
 /build
 /node_modules
 /.svelte-kit
+/etc/config.yml
 /config.yml
-
-# Env
-.env
-.env.*
-!.env.example
-!.env.test

@@ -1,5 +1,6 @@
 {
   "private": true,
+  "type": "module",
   "scripts": {
     ":skip:oxlint": "oxlint --ignore-pattern='{core,plugins,ui}/**'",
     ":skip:oxlint:fix": "oxlint --fix --ignore-pattern='{core,plugins,ui}/**'",

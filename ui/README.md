@@ -28,7 +28,7 @@ this repository. It is a [SvelteKit][sveltekit] application using the Node adapt
 
 ## Configuration
 
-The application reads a `config.yml` file from its working directory. A fully commented example is
+The application reads a `config.yaaml` file from its working directory. A fully commented example is
 available at [`config.yml.example`][config-example].
 
 ```yaml
@@ -131,7 +131,7 @@ node build
 
 The production server honors the usual Node adapter environment variables: `PORT` (default `3000`),
 `HOST` (default `0.0.0.0`) and `ORIGIN` (set when running behind a reverse proxy). It reads
-`config.yml` from the current working directory.
+`config.yaaml` from the current working directory.
 
 ## License
 
